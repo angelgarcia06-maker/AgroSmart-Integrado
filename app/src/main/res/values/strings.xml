@@ -1,0 +1,79 @@
+<resources>
+    <string name="app_name">AgroSmart Field</string>
+    <string name="app_subtitle">Monitoreo de Humedad y Riego de Precisión</string>
+    <string name="app_version">v1.0.2 (Piloto Tambogrande)</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Inicio</string>
+    <string name="nav_plots">Parcelas</string>
+    <string name="nav_alerts">Alertas</string>
+    <string name="nav_reports">Reportes</string>
+    <string name="nav_sensors">Sensores</string>
+    <string name="nav_settings">Ajustes</string>
+
+    <!-- Roles & Auth -->
+    <string name="role_producer">Productor Agrícola</string>
+    <string name="role_technician">Técnico de Asociación</string>
+    <string name="demo_account_producer_name">Don Manuel Ramos</string>
+    <string name="demo_account_technician_name">Ing. Carlos Mendoza</string>
+    <string name="login_welcome_title">AgroSmart Field</string>
+    <string name="login_welcome_desc">Optimice el riego en sus parcelas de mango mediante sensores de suelo y alertas inteligentes.</string>
+    <string name="login_select_profile">Seleccione perfil de demostración</string>
+    <string name="login_btn_continue">Iniciar Sesión de Demostración</string>
+    <string name="badge_demo">DATOS DEMOSTRATIVOS</string>
+    <string name="badge_pilot">Piloto Tambogrande, Piura</string>
+
+    <!-- Dashboard -->
+    <string name="dashboard_greeting">Buen día, %1$s</string>
+    <string name="dashboard_summary_plots">Parcelas activas</string>
+    <string name="dashboard_summary_needing_review">Requieren atención</string>
+    <string name="dashboard_summary_pending_alerts">Alertas pendientes</string>
+    <string name="dashboard_summary_active_sensors">Sensores activos</string>
+    <string name="dashboard_last_update">Última lectura: %1$s</string>
+    <string name="dashboard_quick_monitor_title">Monitoreo Rápido de Suelo</string>
+    <string name="dashboard_action_irrigation_needed">Humedad baja en suelo profundo. Se sugiere revisar parcela antes de regar.</string>
+    <string name="dashboard_action_optimal">Niveles de humedad dentro de rango objetivo.</string>
+
+    <!-- Plot Details -->
+    <string name="plot_hectares">%1$.1f ha</string>
+    <string name="plot_irrigation_drip">Riego por Goteo</string>
+    <string name="plot_irrigation_gravity">Riego por Gravedad</string>
+    <string name="plot_crop_kent">Mango Kent</string>
+    <string name="plot_crop_edward">Mango Edward</string>
+    <string name="plot_moisture_30cm">Humedad a 30 cm</string>
+    <string name="plot_moisture_60cm">Humedad a 60 cm</string>
+    <string name="plot_temp_ambient">Temp. Ambiental</string>
+    <string name="plot_humidity_ambient">Humedad Relativa</string>
+
+    <!-- Simulator -->
+    <string name="sim_title">Simulador de Telemetría IoT</string>
+    <string name="sim_btn_trigger_reading">Nueva lectura realista</string>
+    <string name="sim_btn_simulate_low">Simular humedad baja (&lt; umbral)</string>
+    <string name="sim_btn_restore_normal">Restaurar nivel normal</string>
+    <string name="sim_btn_disconnect">Simular desconexión</string>
+    <string name="sim_btn_reconnect">Restaurar conexión</string>
+    <string name="sim_status_active">Simulador en ejecución</string>
+    <string name="sim_status_paused">Simulador en pausa</string>
+
+    <!-- Alerts & Actions -->
+    <string name="alert_title">Alerta de Riego</string>
+    <string name="alert_severity_critical">Crítico</string>
+    <string name="alert_severity_warning">Advertencia</string>
+    <string name="alert_severity_info">Informativo</string>
+    <string name="alert_action_irrigated">Regué</string>
+    <string name="alert_action_not_irrigated">No regué</string>
+    <string name="alert_action_pending">Pendiente de revisión</string>
+    <string name="alert_register_response">Registrar decisión de riego</string>
+    <string name="alert_observations_hint">Observaciones del agricultor o técnico (opcional)</string>
+    <string name="alert_save_action">Guardar Decisión</string>
+    <string name="alert_history_title">Historial de Decisiones</string>
+
+    <!-- Disclaimers -->
+    <string name="disclaimer_agronomic">Aviso Agronómico: Los valores mostrados son demostrativos y no constituyen recomendaciones fitosanitarias o agronómicas validadas. Verifique las condiciones físicas en campo antes de aplicar riego.</string>
+    <string name="disclaimer_insufficient_data">Datos insuficientes para comparación con línea base histórica.</string>
+
+    <!-- Notifications -->
+    <string name="notification_channel_name">Alertas de Riego AgroSmart</string>
+    <string name="notification_channel_desc">Notificaciones locales de umbrales de humedad de suelo</string>
+</resources>
+

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="brand_forest_green">#174F35</color>
+    <color name="brand_leaf_green">#32845B</color>
+    <color name="brand_olive">#5D7839</color>
+    <color name="brand_cream_bg">#F7F8F4</color>
+    <color name="brand_white">#FFFFFF</color>
+    <color name="brand_dark_text">#20352B</color>
+    <color name="brand_muted_text">#5A6E63</color>
+    <color name="brand_border">#D8DEC9</color>
+    <color name="brand_warning">#D97706</color>
+    <color name="brand_warning_light">#FEF3C7</color>
+    <color name="brand_error">#C0392B</color>
+    <color name="brand_error_light">#FEE2E2</color>
+    <color name="brand_success">#16A34A</color>
+    <color name="brand_success_light">#DCFCE7</color>
+</resources>
+
