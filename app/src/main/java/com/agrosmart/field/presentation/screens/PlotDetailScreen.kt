@@ -48,6 +48,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import com.agrosmart.field.simulation.WokwiTelemetrySource
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -95,6 +96,10 @@ fun PlotDetailScreen(
     onNavigateBack: () -> Unit,
     onNavigateToAlerts: () -> Unit = {}
 ) {
+    val isWokwiActive by viewModel.isWokwiActive.collectAsState()
+    val wokwiStatus by viewModel.wokwiStatus.collectAsState()
+    val wokwiPlotId by viewModel.wokwiPlotId.collectAsState()
+    val usingWokwi = isWokwiActive && plotId == wokwiPlotId
     val activeUser by viewModel.activeUser.collectAsState()
     val plotState by viewModel.getPlotFlow(plotId).collectAsState(initial = null)
     val readings30State by viewModel.getReadingsHistory(plotId, 30).collectAsState(initial = emptyList())
@@ -288,7 +293,8 @@ fun PlotDetailScreen(
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = "${latest30?.ambientTempCelsius ?: 28.5}°C",
+                            text = if (latest30?.ambientHumidityPercent == WokwiTelemetrySource.AMBIENT_UNAVAILABLE) "Sin dato"
+                                else "${latest30?.ambientTempCelsius ?: 28.5}°C",
                             fontWeight = FontWeight.Bold,
                             fontSize = 15.sp,
                             color = DarkText
@@ -308,7 +314,8 @@ fun PlotDetailScreen(
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = "${latest30?.ambientHumidityPercent ?: 58.0}%",
+                            text = if (latest30?.ambientHumidityPercent == WokwiTelemetrySource.AMBIENT_UNAVAILABLE) "Sin dato"
+                                else "${latest30?.ambientHumidityPercent ?: 58.0}%",
                             fontWeight = FontWeight.Bold,
                             fontSize = 15.sp,
                             color = DarkText
@@ -391,249 +398,253 @@ fun PlotDetailScreen(
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        // --- DEMO CONTROLS (Simulador de Telemetría) ---
-        var sliderMoisture by remember { mutableFloatStateOf(20f) }
-        var selectedSimDepth by remember { mutableIntStateOf(30) }
-        var simulationFeedbackMsg by remember { mutableStateOf<String?>(null) }
-        var simulationFeedbackIsAlert by remember { mutableStateOf(false) }
+        if (usingWokwi) {
+            Text("Wokwi por MQTT · $wokwiStatus", color = MutedText)
+        } else {
+            // --- DEMO CONTROLS (Simulador de Telemetría) ---
+            var sliderMoisture by remember { mutableFloatStateOf(20f) }
+            var selectedSimDepth by remember { mutableIntStateOf(30) }
+            var simulationFeedbackMsg by remember { mutableStateOf<String?>(null) }
+            var simulationFeedbackIsAlert by remember { mutableStateOf(false) }
 
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = Color(0xFFF1F5EB)),
-            border = BorderStroke(1.dp, LeafGreen.copy(alpha = 0.4f))
-        ) {
-            Column(modifier = Modifier.padding(18.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Laboratorio de pruebas (Simulador)",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = ForestGreen
-                    )
-                    DemoBadge(text = "DEMO")
-                }
-
-                Text(
-                    text = "Ajusta la humedad para simular en tiempo real la telemetría de esta parcela y verificar el motor de alertas:",
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontSize = 12.sp,
-                    color = MutedText
-                )
-
-                Spacer(modifier = Modifier.height(14.dp))
-
-                // Depth Selector: 30 cm vs 60 cm
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = if (selectedSimDepth == 30) ForestGreen else CardWhite,
-                        border = BorderStroke(1.dp, if (selectedSimDepth == 30) ForestGreen else BorderSubtle),
-                        modifier = Modifier
-                            .weight(1f)
-                            .clickable { selectedSimDepth = 30 }
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFFF1F5EB)),
+                border = BorderStroke(1.dp, LeafGreen.copy(alpha = 0.4f))
+            ) {
+                Column(modifier = Modifier.padding(18.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Superficial (30 cm)",
-                            color = if (selectedSimDepth == 30) Color.White else DarkText,
+                            text = "Laboratorio de pruebas (Simulador)",
+                            style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 12.sp,
-                            modifier = Modifier.padding(vertical = 8.dp),
-                            textAlign = TextAlign.Center
+                            color = ForestGreen
                         )
+                        DemoBadge(text = "DEMO")
                     }
 
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = if (selectedSimDepth == 60) ForestGreen else CardWhite,
-                        border = BorderStroke(1.dp, if (selectedSimDepth == 60) ForestGreen else BorderSubtle),
-                        modifier = Modifier
-                            .weight(1f)
-                            .clickable { selectedSimDepth = 60 }
+                    Text(
+                        text = "Ajusta la humedad para simular en tiempo real la telemetría de esta parcela y verificar el motor de alertas:",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontSize = 12.sp,
+                        color = MutedText
+                    )
+
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    // Depth Selector: 30 cm vs 60 cm
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text(
-                            text = "Profundo (60 cm)",
-                            color = if (selectedSimDepth == 60) Color.White else DarkText,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 12.sp,
-                            modifier = Modifier.padding(vertical = 8.dp),
-                            textAlign = TextAlign.Center
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                val activeThreshold = if (selectedSimDepth == 30) (threshold30?.minMoisturePercent ?: 28.0) else (threshold60?.minMoisturePercent ?: 26.0)
-                val isBelowTh = sliderMoisture < activeThreshold
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Humedad a simular:",
-                        fontSize = 13.sp,
-                        color = DarkText,
-                        fontWeight = FontWeight.Medium
-                    )
-                    Text(
-                        text = "${sliderMoisture.toInt()}%",
-                        fontSize = 24.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = if (isBelowTh) WarningOrange else LeafGreen
-                    )
-                }
-
-                // Slider from 10% to 75%
-                Slider(
-                    value = sliderMoisture,
-                    onValueChange = { sliderMoisture = it },
-                    valueRange = 10f..75f,
-                    steps = 64,
-                    colors = SliderDefaults.colors(
-                        thumbColor = if (isBelowTh) WarningOrange else LeafGreen,
-                        activeTrackColor = if (isBelowTh) WarningOrange else LeafGreen,
-                        inactiveTrackColor = BorderSubtle
-                    )
-                )
-
-                // Quick Presets Row: 65%, 40%, 25%, 20%
-                Text(
-                    text = "Valores rápidos para la demostración:",
-                    fontSize = 11.sp,
-                    color = MutedText
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    listOf(65f, 40f, 25f, 20f).forEach { presetVal ->
-                        val isSelected = sliderMoisture.toInt() == presetVal.toInt()
                         Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = if (isSelected) LeafGreen.copy(alpha = 0.2f) else CardWhite,
-                            border = BorderStroke(1.dp, if (isSelected) LeafGreen else BorderSubtle),
+                            shape = RoundedCornerShape(10.dp),
+                            color = if (selectedSimDepth == 30) ForestGreen else CardWhite,
+                            border = BorderStroke(1.dp, if (selectedSimDepth == 30) ForestGreen else BorderSubtle),
                             modifier = Modifier
                                 .weight(1f)
-                                .clickable { sliderMoisture = presetVal }
+                                .clickable { selectedSimDepth = 30 }
                         ) {
                             Text(
-                                text = "${presetVal.toInt()}%",
-                                fontSize = 11.sp,
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                color = if (presetVal < 28f) WarningOrange else ForestGreen,
-                                modifier = Modifier.padding(vertical = 6.dp),
+                                text = "Superficial (30 cm)",
+                                color = if (selectedSimDepth == 30) Color.White else DarkText,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 12.sp,
+                                modifier = Modifier.padding(vertical = 8.dp),
+                                textAlign = TextAlign.Center
+                            )
+                        }
+
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = if (selectedSimDepth == 60) ForestGreen else CardWhite,
+                            border = BorderStroke(1.dp, if (selectedSimDepth == 60) ForestGreen else BorderSubtle),
+                            modifier = Modifier
+                                .weight(1f)
+                                .clickable { selectedSimDepth = 60 }
+                        ) {
+                            Text(
+                                text = "Profundo (60 cm)",
+                                color = if (selectedSimDepth == 60) Color.White else DarkText,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 12.sp,
+                                modifier = Modifier.padding(vertical = 8.dp),
                                 textAlign = TextAlign.Center
                             )
                         }
                     }
-                }
 
-                Spacer(modifier = Modifier.height(14.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
 
-                // Apply Button
-                Button(
-                    onClick = {
-                        val valueToApply = (sliderMoisture * 10).toInt() / 10.0
-                        viewModel.simulateCustomMoisture(plot.id, selectedSimDepth, valueToApply)
-                        if (valueToApply < activeThreshold) {
-                            simulationFeedbackMsg = "⚠️ Alerta generada: Humedad en ${valueToApply}% por debajo del umbral (${activeThreshold}%). Se creó la alerta de riego."
-                            simulationFeedbackIsAlert = true
-                        } else {
-                            simulationFeedbackMsg = "✓ Humedad simulada en ${valueToApply}%. Nivel dentro del rango objetivo."
-                            simulationFeedbackIsAlert = false
-                        }
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(48.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = if (isBelowTh) WarningOrange else ForestGreen
-                    )
-                ) {
-                    Icon(
-                        imageVector = if (isBelowTh) Icons.Default.Warning else Icons.Default.WaterDrop,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = if (isBelowTh) "Simular Humedad Baja (${sliderMoisture.toInt()}%)" else "Aplicar Humedad (${sliderMoisture.toInt()}%)",
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 13.sp
-                    )
-                }
+                    val activeThreshold = if (selectedSimDepth == 30) (threshold30?.minMoisturePercent ?: 28.0) else (threshold60?.minMoisturePercent ?: 26.0)
+                    val isBelowTh = sliderMoisture < activeThreshold
 
-                // In-App Feedback Banner with direct navigation to Alerts
-                if (simulationFeedbackMsg != null) {
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = if (simulationFeedbackIsAlert) WarningLight else SuccessLight,
-                        border = BorderStroke(1.dp, if (simulationFeedbackIsAlert) WarningOrange else SuccessGreen),
-                        modifier = Modifier.fillMaxWidth()
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column(modifier = Modifier.padding(10.dp)) {
-                            Text(
-                                text = simulationFeedbackMsg ?: "",
-                                fontSize = 11.sp,
-                                color = if (simulationFeedbackIsAlert) WarningOrange else DarkText,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            if (simulationFeedbackIsAlert) {
-                                Spacer(modifier = Modifier.height(6.dp))
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.End
-                                ) {
-                                    TextButton(onClick = onNavigateToAlerts) {
-                                        Text("VER EN PESTAÑA ALERTAS →", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = ForestGreen)
+                        Text(
+                            text = "Humedad a simular:",
+                            fontSize = 13.sp,
+                            color = DarkText,
+                            fontWeight = FontWeight.Medium
+                        )
+                        Text(
+                            text = "${sliderMoisture.toInt()}%",
+                            fontSize = 24.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (isBelowTh) WarningOrange else LeafGreen
+                        )
+                    }
+
+                    // Slider from 10% to 75%
+                    Slider(
+                        value = sliderMoisture,
+                        onValueChange = { sliderMoisture = it },
+                        valueRange = 10f..75f,
+                        steps = 64,
+                        colors = SliderDefaults.colors(
+                            thumbColor = if (isBelowTh) WarningOrange else LeafGreen,
+                            activeTrackColor = if (isBelowTh) WarningOrange else LeafGreen,
+                            inactiveTrackColor = BorderSubtle
+                        )
+                    )
+
+                    // Quick Presets Row: 65%, 40%, 25%, 20%
+                    Text(
+                        text = "Valores rápidos para la demostración:",
+                        fontSize = 11.sp,
+                        color = MutedText
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        listOf(65f, 40f, 25f, 20f).forEach { presetVal ->
+                            val isSelected = sliderMoisture.toInt() == presetVal.toInt()
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = if (isSelected) LeafGreen.copy(alpha = 0.2f) else CardWhite,
+                                border = BorderStroke(1.dp, if (isSelected) LeafGreen else BorderSubtle),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clickable { sliderMoisture = presetVal }
+                            ) {
+                                Text(
+                                    text = "${presetVal.toInt()}%",
+                                    fontSize = 11.sp,
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                                    color = if (presetVal < 28f) WarningOrange else ForestGreen,
+                                    modifier = Modifier.padding(vertical = 6.dp),
+                                    textAlign = TextAlign.Center
+                                )
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    // Apply Button
+                    Button(
+                        onClick = {
+                            val valueToApply = (sliderMoisture * 10).toInt() / 10.0
+                            viewModel.simulateCustomMoisture(plot.id, selectedSimDepth, valueToApply)
+                            if (valueToApply < activeThreshold) {
+                                simulationFeedbackMsg = "⚠️ Alerta generada: Humedad en ${valueToApply}% por debajo del umbral (${activeThreshold}%). Se creó la alerta de riego."
+                                simulationFeedbackIsAlert = true
+                            } else {
+                                simulationFeedbackMsg = "✓ Humedad simulada en ${valueToApply}%. Nivel dentro del rango objetivo."
+                                simulationFeedbackIsAlert = false
+                            }
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (isBelowTh) WarningOrange else ForestGreen
+                        )
+                    ) {
+                        Icon(
+                            imageVector = if (isBelowTh) Icons.Default.Warning else Icons.Default.WaterDrop,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = if (isBelowTh) "Simular Humedad Baja (${sliderMoisture.toInt()}%)" else "Aplicar Humedad (${sliderMoisture.toInt()}%)",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 13.sp
+                        )
+                    }
+
+                    // In-App Feedback Banner with direct navigation to Alerts
+                    if (simulationFeedbackMsg != null) {
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = if (simulationFeedbackIsAlert) WarningLight else SuccessLight,
+                            border = BorderStroke(1.dp, if (simulationFeedbackIsAlert) WarningOrange else SuccessGreen),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(modifier = Modifier.padding(10.dp)) {
+                                Text(
+                                    text = simulationFeedbackMsg ?: "",
+                                    fontSize = 11.sp,
+                                    color = if (simulationFeedbackIsAlert) WarningOrange else DarkText,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                if (simulationFeedbackIsAlert) {
+                                    Spacer(modifier = Modifier.height(6.dp))
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.End
+                                    ) {
+                                        TextButton(onClick = onNavigateToAlerts) {
+                                            Text("VER EN PESTAÑA ALERTAS →", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = ForestGreen)
+                                        }
                                     }
                                 }
                             }
                         }
                     }
-                }
 
-                Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
 
-                // Connectivity simulation toggle
-                val isDisconnected = sensor30?.status == "DISCONNECTED"
-                OutlinedButton(
-                    onClick = {
-                        val sensorId = sensor30?.id ?: "SE-TB-01"
-                        if (isDisconnected) {
-                            viewModel.restoreSensorConnection(sensorId, plot.id)
-                        } else {
-                            viewModel.simulateSensorDisconnect(sensorId, plot.id)
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Icon(
-                        imageVector = if (isDisconnected) Icons.Default.Wifi else Icons.Default.WifiOff,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp),
-                        tint = if (isDisconnected) SuccessGreen else CriticalRed
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = if (isDisconnected) "Reconectar Sensor (Simulación)" else "Simular Sensor Desconectado",
-                        fontSize = 12.sp,
-                        color = DarkText
-                    )
+                    // Connectivity simulation toggle
+                    val isDisconnected = sensor30?.status == "DISCONNECTED"
+                    OutlinedButton(
+                        onClick = {
+                            val sensorId = sensor30?.id ?: "SE-TB-01"
+                            if (isDisconnected) {
+                                viewModel.restoreSensorConnection(sensorId, plot.id)
+                            } else {
+                                viewModel.simulateSensorDisconnect(sensorId, plot.id)
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (isDisconnected) Icons.Default.Wifi else Icons.Default.WifiOff,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                            tint = if (isDisconnected) SuccessGreen else CriticalRed
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = if (isDisconnected) "Reconectar Sensor (Simulación)" else "Simular Sensor Desconectado",
+                            fontSize = 12.sp,
+                            color = DarkText
+                        )
+                    }
                 }
             }
         }
@@ -705,10 +716,10 @@ fun PlotDetailScreen(
             confirmButton = {
                 Button(
                     onClick = {
-                        val minD = minValText.toDoubleOrNull()
-                        val maxD = maxValText.toDoubleOrNull()
-                        if (minD == null || maxD == null || minD >= maxD) {
-                            errorText = "Ingrese valores numéricos válidos (mínimo < máximo)."
+                        val minD = minValText.replace(',', '.').toDoubleOrNull()
+                        val maxD = maxValText.replace(',', '.').toDoubleOrNull()
+                        if (minD == null || maxD == null || minD !in 0.0..100.0 || maxD !in 0.0..100.0 || minD >= maxD) {
+                            errorText = "Usa valores entre 0 y 100 %, con mínimo menor al máximo."
                             return@Button
                         }
                         if (reasonText.trim().isEmpty()) {
@@ -751,8 +762,23 @@ private fun DepthMoistureCard(
     val minThreshold = threshold?.minMoisturePercent ?: 28.0
     val maxThreshold = threshold?.maxMoisturePercent ?: 42.0
 
-    val isBelowThreshold = moisture < minThreshold
     val isDisconnected = sensor?.status == "DISCONNECTED"
+    val status = when {
+        isDisconnected -> "DESCONECTADO"
+        reading == null -> "SIN LECTURA"
+        moisture < minThreshold - 4.0 -> "CRÍTICA"
+        moisture < minThreshold -> "BAJA"
+        moisture > maxThreshold -> "ALTA"
+        else -> "NORMAL"
+    }
+    val isCritical = status == "CRÍTICA" || isDisconnected
+    val isWarning = status == "BAJA" || status == "ALTA"
+    val statusColor = when {
+        isCritical -> CriticalRed
+        isWarning -> WarningOrange
+        reading == null -> MutedText
+        else -> SuccessGreen
+    }
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -760,7 +786,7 @@ private fun DepthMoistureCard(
         colors = CardDefaults.cardColors(containerColor = CardWhite),
         border = BorderStroke(
             1.dp,
-            if (isDisconnected) CriticalRed else if (isBelowThreshold) WarningOrange else BorderSubtle
+            if (isCritical || isWarning) statusColor else BorderSubtle
         )
     ) {
         Column(modifier = Modifier.padding(18.dp)) {
@@ -803,11 +829,16 @@ private fun DepthMoistureCard(
                 // Status Pill
                 Surface(
                     shape = RoundedCornerShape(10.dp),
-                    color = if (isDisconnected) CriticalLight else if (isBelowThreshold) WarningLight else SuccessLight
+                    color = when {
+                        isCritical -> CriticalLight
+                        isWarning -> WarningLight
+                        reading == null -> CardWhite
+                        else -> SuccessLight
+                    }
                 ) {
                     Text(
-                        text = if (isDisconnected) "DESCONECTADO" else if (isBelowThreshold) "BAJO UMBRAL" else "ÓPTIMO",
-                        color = if (isDisconnected) CriticalRed else if (isBelowThreshold) WarningOrange else SuccessGreen,
+                        text = status,
+                        color = statusColor,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
@@ -824,10 +855,10 @@ private fun DepthMoistureCard(
             ) {
                 Column {
                     Text(
-                        text = "${moisture}%",
+                        text = if (reading != null) "${moisture}%" else "—",
                         fontSize = 36.sp,
                         fontWeight = FontWeight.Bold,
-                        color = if (isBelowThreshold) WarningOrange else DarkText
+                        color = if (isWarning || isCritical) statusColor else DarkText
                     )
                     Text(
                         text = "Umbral objetivo: $minThreshold% - $maxThreshold%",

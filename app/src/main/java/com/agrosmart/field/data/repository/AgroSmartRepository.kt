@@ -19,6 +19,12 @@ import com.agrosmart.field.domain.model.UserRole
 import com.agrosmart.field.domain.rules.IrrigationRulesEngine
 import com.agrosmart.field.notification.LocalNotificationHelper
 import com.agrosmart.field.simulation.LocalTelemetrySimulator
+import com.agrosmart.field.simulation.WokwiConfiguration
+import com.agrosmart.field.simulation.WokwiTelemetrySource
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -36,6 +42,22 @@ class AgroSmartRepository(
     private val scope: CoroutineScope
 ) {
 
+    private val wokwi = WokwiTelemetrySource()
+    private val telemetryMutex = Mutex()
+    val isWokwiActiveFlow = preferences.isWokwiActiveFlow
+    val wokwiStatus = wokwi.status
+    val wokwiPlotIdFlow = combine(preferences.wokwiPlotIdFlow, getVisiblePlotsFlow()) { selected, plots ->
+        plots.firstOrNull { it.id == selected }?.id ?: plots.firstOrNull()?.id
+    }
+
+    suspend fun setWokwiPlot(plotId: String) {
+        if (getVisiblePlotsFlow().first().any { it.id == plotId }) {
+            preferences.setWokwiPlot(plotId)
+        }
+    }
+
+    suspend fun setWokwiActive(active: Boolean) = preferences.setWokwiActive(active)
+
     val activeUserIdFlow: Flow<String> = preferences.activeUserIdFlow
     val isSimulatorActiveFlow: Flow<Boolean> = preferences.isSimulatorActiveFlow
     val simulatedSmsLogFlow: Flow<String> = preferences.simulatedSmsLogFlow
@@ -50,7 +72,54 @@ class AgroSmartRepository(
         // Observe simulator incoming readings
         scope.launch(Dispatchers.IO) {
             simulator.incomingReadingsFlow.collect { reading ->
-                processIncomingReading(reading)
+                telemetryMutex.withLock {
+                    if (reading.plotId != wokwiPlotIdFlow.first() || !isWokwiActiveFlow.first()) {
+                        processIncomingReading(reading)
+                    }
+                }
+            }
+        }
+        scope.launch(Dispatchers.IO) {
+            combine(isWokwiActiveFlow, wokwiPlotIdFlow) { active, plotId ->
+                plotId.takeIf { active }
+            }.distinctUntilChanged().collectLatest { plotId ->
+                if (plotId != null) {
+                    getThresholdsForPlotFlow(plotId).map { thresholds ->
+                        val at30 = thresholds.firstOrNull { it.depthCm == 30 }
+                        val at60 = thresholds.firstOrNull { it.depthCm == 60 }
+                        if (at30 == null || at60 == null) null else WokwiConfiguration(
+                            plotId, at30.minMoisturePercent, at30.maxMoisturePercent,
+                            at60.minMoisturePercent, at60.maxMoisturePercent
+                        )
+                    }.distinctUntilChanged().collectLatest { configuration ->
+                        if (configuration != null) {
+                            wokwi.receive(configuration) { sample ->
+                                telemetryMutex.withLock {
+                                    val sensors = getSensorsForPlotFlow(plotId).first()
+                                    val sensor30 = sensors.firstOrNull { it.depthCm == 30 } ?: return@withLock
+                                    val sensor60 = sensors.firstOrNull { it.depthCm == 60 } ?: return@withLock
+
+                                    val reading30 = SensorReadingEntity(
+                                        sensorId = sensor30.id,
+                                        plotId = plotId,
+                                        depthCm = 30,
+                                        soilMoisturePercent = sample.h30,
+                                        ambientTempCelsius = WokwiTelemetrySource.AMBIENT_UNAVAILABLE,
+                                        ambientHumidityPercent = WokwiTelemetrySource.AMBIENT_UNAVAILABLE,
+                                        timestampEpochMs = System.currentTimeMillis(),
+                                        isSimulated = true
+                                    )
+                                    processIncomingReading(reading30)
+                                    processIncomingReading(reading30.copy(
+                                        sensorId = sensor60.id,
+                                        depthCm = 60,
+                                        soilMoisturePercent = sample.h60
+                                    ))
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
     }
@@ -120,6 +189,7 @@ class AgroSmartRepository(
         reason: String,
         changedBy: String
     ) {
+        if (newMin !in 0.0..100.0 || newMax !in 0.0..100.0 || newMin >= newMax) return
         val existing = database.irrigationThresholdDao().getThreshold(plotId, depthCm)
         if (existing != null) {
             val updated = existing.copy(
@@ -263,7 +333,12 @@ class AgroSmartRepository(
 
             // Simulated SMS Log
             preferences.appendSimulatedSms("AGROSMART SMS -> ${fullAlert.message}")
-        } else if (existingPending != null && reading.soilMoisturePercent < (threshold?.minMoisturePercent ?: 28.0)) {
+        } else if (
+            existingPending != null &&
+            reading.soilMoisturePercent < (threshold?.minMoisturePercent ?: 28.0) &&
+            (reading.ambientHumidityPercent != WokwiTelemetrySource.AMBIENT_UNAVAILABLE ||
+                existingPending.currentMoisturePercent != reading.soilMoisturePercent)
+        ) {
             // Update existing pending alert to reflect the newly simulated low moisture
             val updated = existingPending.copy(
                 currentMoisturePercent = reading.soilMoisturePercent,
@@ -335,8 +410,10 @@ class AgroSmartRepository(
     }
 
     suspend fun resetDemoData() {
-        database.clearAllTables()
-        AgroSmartDatabase.populateInitialPilotData(database)
+        telemetryMutex.withLock {
+            database.clearAllTables()
+            AgroSmartDatabase.populateInitialPilotData(database)
+        }
         preferences.clearSmsLog()
         preferences.setActiveUserId("USR-02")
     }

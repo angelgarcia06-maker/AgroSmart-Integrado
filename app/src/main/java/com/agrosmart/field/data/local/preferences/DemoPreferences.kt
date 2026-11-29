@@ -14,12 +14,28 @@ class DemoPreferences(private val context: Context) {
 
     companion object {
         val KEY_ACTIVE_USER_ID = stringPreferencesKey("active_user_id")
+        val KEY_WOKWI_PLOT = stringPreferencesKey("wokwi_plot")
+        val KEY_WOKWI_ACTIVE = booleanPreferencesKey("wokwi_active")
         val KEY_SIMULATOR_ACTIVE = booleanPreferencesKey("simulator_active")
         val KEY_SIMULATED_SMS_LOG = stringPreferencesKey("simulated_sms_log")
     }
 
     val activeUserIdFlow: Flow<String> = context.dataStore.data.map { prefs ->
         prefs[KEY_ACTIVE_USER_ID] ?: "USR-02" // default to Technician for full demo visibility
+    }
+
+    val wokwiPlotIdFlow = context.dataStore.data.map { it[KEY_WOKWI_PLOT] ?: "P-01" }
+
+    suspend fun setWokwiPlot(plotId: String) {
+        context.dataStore.edit { it[KEY_WOKWI_PLOT] = plotId }
+    }
+
+    val isWokwiActiveFlow: Flow<Boolean> = context.dataStore.data.map { prefs ->
+        prefs[KEY_WOKWI_ACTIVE] ?: false
+    }
+
+    suspend fun setWokwiActive(active: Boolean) {
+        context.dataStore.edit { prefs -> prefs[KEY_WOKWI_ACTIVE] = active }
     }
 
     val isSimulatorActiveFlow: Flow<Boolean> = context.dataStore.data.map { prefs ->
