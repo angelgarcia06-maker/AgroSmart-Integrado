@@ -31,6 +31,8 @@ import androidx.compose.material.icons.filled.SwitchAccount
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -75,6 +77,11 @@ fun SettingsScreen(
     onNavigateToSensors: () -> Unit = {}
 ) {
     val activeUser by viewModel.activeUser.collectAsState()
+    val isWokwiActive by viewModel.isWokwiActive.collectAsState()
+    val visiblePlots by viewModel.visiblePlots.collectAsState()
+    val wokwiPlotId by viewModel.wokwiPlotId.collectAsState()
+    var showWokwiPlots by remember { mutableStateOf(false) }
+    val wokwiStatus by viewModel.wokwiStatus.collectAsState()
     val isSimulatorActive by viewModel.isSimulatorActive.collectAsState()
     val smsLog by viewModel.simulatedSmsLog.collectAsState()
     val auditLogs by viewModel.auditLogs.collectAsState()
@@ -199,6 +206,37 @@ fun SettingsScreen(
                             colors = ButtonDefaults.buttonColors(containerColor = ForestGreen)
                         ) {
                             Text("Pantalla Inicial", fontSize = 12.sp)
+                        }
+                    }
+                }
+            }
+        }
+
+        item {
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.fillMaxWidth().padding(18.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Wokwi por MQTT", style = MaterialTheme.typography.titleMedium)
+                            Text(wokwiStatus, color = MutedText, fontSize = 12.sp)
+                        }
+                        Switch(checked = isWokwiActive, onCheckedChange = viewModel::toggleWokwi)
+                    }
+                    Text("Parcela vinculada", color = MutedText)
+                    Box {
+                        OutlinedButton(
+                            onClick = { showWokwiPlots = true },
+                            enabled = visiblePlots.isNotEmpty()
+                        ) {
+                            Text(visiblePlots.firstOrNull { it.id == wokwiPlotId }?.name ?: "Elegir parcela")
+                        }
+                        DropdownMenu(expanded = showWokwiPlots, onDismissRequest = { showWokwiPlots = false }) {
+                            visiblePlots.forEach { plot ->
+                                DropdownMenuItem(text = { Text(plot.name) }, onClick = {
+                                    showWokwiPlots = false
+                                    viewModel.selectWokwiPlot(plot.id)
+                                })
+                            }
                         }
                     }
                 }

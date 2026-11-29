@@ -82,6 +82,20 @@ class AgroSmartViewModel(
     val simulatedSmsLog: StateFlow<String> = repository.simulatedSmsLogFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "")
 
+    val isWokwiActive: StateFlow<Boolean> = repository.isWokwiActiveFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+    val wokwiStatus = repository.wokwiStatus
+    val wokwiPlotId = repository.wokwiPlotIdFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+
+    fun selectWokwiPlot(plotId: String) {
+        viewModelScope.launch { repository.setWokwiPlot(plotId) }
+    }
+
+    fun toggleWokwi(active: Boolean) {
+        viewModelScope.launch { repository.setWokwiActive(active) }
+    }
+
     val isSimulatorActive: StateFlow<Boolean> = repository.isSimulatorActiveFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
 
