@@ -13,8 +13,10 @@
 
 ## APK de prueba
 
-La compilación de la versión actual genera `app/build/outputs/apk/debug/app-debug.apk`.
-El archivo [AgroSmart-Field-debug.apk](./AgroSmart-Field-debug.apk) de la raíz corresponde a la versión histórica 1.0.2.
+Descarga [AgroSmart Field 1.0.5 para Android](./AgroSmart-Field-debug.apk). Es el APK de depuración (build 6) que incluye la integración MQTT con Wokwi y el reinicio al cambiar de parcela.
+
+Si compilas el código en Android Studio, el APK se genera en `app/build/outputs/apk/debug/app-debug.apk`.
+
 ---
 
 ## 🌿 Visión General del Proyecto
