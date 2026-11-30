@@ -42,6 +42,10 @@ class AgroSmartRepository(
     private val scope: CoroutineScope
 ) {
 
+    val activeUserIdFlow: Flow<String> = preferences.activeUserIdFlow
+    val isSimulatorActiveFlow: Flow<Boolean> = preferences.isSimulatorActiveFlow
+    val simulatedSmsLogFlow: Flow<String> = preferences.simulatedSmsLogFlow
+
     private val wokwi = WokwiTelemetrySource()
     private val telemetryMutex = Mutex()
     val isWokwiActiveFlow = preferences.isWokwiActiveFlow
@@ -57,10 +61,6 @@ class AgroSmartRepository(
     }
 
     suspend fun setWokwiActive(active: Boolean) = preferences.setWokwiActive(active)
-
-    val activeUserIdFlow: Flow<String> = preferences.activeUserIdFlow
-    val isSimulatorActiveFlow: Flow<Boolean> = preferences.isSimulatorActiveFlow
-    val simulatedSmsLogFlow: Flow<String> = preferences.simulatedSmsLogFlow
 
     init {
         // Guarantee database is seeded if newly opened or empty
