@@ -32,6 +32,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import java.util.UUID
 
 class AgroSmartRepository(
     private val database: AgroSmartDatabase,
@@ -84,12 +85,24 @@ class AgroSmartRepository(
                 plotId.takeIf { active }
             }.distinctUntilChanged().collectLatest { plotId ->
                 if (plotId != null) {
+                    val binding = UUID.randomUUID().toString().replace("-", "")
+                    // Snapshot once per selection, before accepting any telemetry for this plot.
+                    val initial30 = getLatestReadingForPlotAndDepthFlow(plotId, 30).first()
+                        ?.soilMoisturePercent?.takeIf { it in 0.0..100.0 } ?: 30.0
+                    val initial60 = getLatestReadingForPlotAndDepthFlow(plotId, 60).first()
+                        ?.soilMoisturePercent?.takeIf { it in 0.0..100.0 } ?: 30.0
                     getThresholdsForPlotFlow(plotId).map { thresholds ->
                         val at30 = thresholds.firstOrNull { it.depthCm == 30 }
                         val at60 = thresholds.firstOrNull { it.depthCm == 60 }
                         if (at30 == null || at60 == null) null else WokwiConfiguration(
-                            plotId, at30.minMoisturePercent, at30.maxMoisturePercent,
-                            at60.minMoisturePercent, at60.maxMoisturePercent
+                            plotId = plotId,
+                            binding = binding,
+                            min30 = at30.minMoisturePercent,
+                            max30 = at30.maxMoisturePercent,
+                            min60 = at60.minMoisturePercent,
+                            max60 = at60.maxMoisturePercent,
+                            initial30 = initial30,
+                            initial60 = initial60
                         )
                     }.distinctUntilChanged().collectLatest { configuration ->
                         if (configuration != null) {

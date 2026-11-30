@@ -23,7 +23,7 @@ internal class WokwiTelemetrySource {
     suspend fun receive(configuration: WokwiConfiguration, onReading: suspend (WokwiReading) -> Unit) {
         val revision = UUID.randomUUID().toString().replace("-", "")
         val command = with(configuration) {
-            "$revision|$plotId|$min30|$max30|$min60|$max60".toByteArray()
+            "$revision|$binding|$plotId|$min30|$max30|$min60|$max60|$initial30|$initial60".toByteArray()
         }
         try {
             while (currentCoroutineContext().isActive) {
@@ -106,8 +106,11 @@ internal data class WokwiReading(val h30: Double, val h60: Double, val mode: Str
 
 internal data class WokwiConfiguration(
     val plotId: String,
+    val binding: String,
     val min30: Double,
     val max30: Double,
     val min60: Double,
-    val max60: Double
+    val max60: Double,
+    val initial30: Double,
+    val initial60: Double
 )

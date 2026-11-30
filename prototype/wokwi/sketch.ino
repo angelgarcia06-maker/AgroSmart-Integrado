@@ -31,26 +31,45 @@ bool wifiConnected = false;
 
 char plotId[13] = "P-01";
 char revision[33] = "";
+char binding[33] = "";
+int baselinePot30 = 0, baselinePot60 = 0;
+bool hold30 = false, hold60 = false;
+const int POT_MOVEMENT = 8;
 double min30 = 28.0, max30 = 42.0, min60 = 26.0, max60 = 40.0;
 unsigned long configChangedAt = 0;
 
 void applyConfiguration(char* topic, byte* payload, unsigned int length) {
-  char command[160];
+  char command[256];
   if (strcmp(topic, CONFIG_TOPIC) != 0 || length == 0 || length >= sizeof(command)) return;
   memcpy(command, payload, length);
   command[length] = '\0';
 
-  char nextRevision[33], nextPlot[13];
-  double nextMin30, nextMax30, nextMin60, nextMax60;
+  char nextRevision[33], nextBinding[33], nextPlot[13];
+  double nextMin30, nextMax30, nextMin60, nextMax60, initial30, initial60;
   int consumed = 0;
-  const int fields = sscanf(command, "%32[0-9a-f]|%12[A-Z0-9-]|%lf|%lf|%lf|%lf%n",
-    nextRevision, nextPlot, &nextMin30, &nextMax30, &nextMin60, &nextMax60, &consumed);
-  if (fields != 6 || consumed != length || strlen(nextRevision) != 32) return;
+  const int fields = sscanf(command, "%32[0-9a-f]|%32[0-9a-f]|%12[A-Z0-9-]|%lf|%lf|%lf|%lf|%lf|%lf%n",
+    nextRevision, nextBinding, nextPlot, &nextMin30, &nextMax30, &nextMin60, &nextMax60,
+    &initial30, &initial60, &consumed);
+  if (fields != 9 || consumed != length || strlen(nextRevision) != 32 || strlen(nextBinding) != 32) return;
   if (!(nextMin30 >= 0 && nextMin30 < nextMax30 && nextMax30 <= 100 &&
-        nextMin60 >= 0 && nextMin60 < nextMax60 && nextMax60 <= 100)) return;
+        nextMin60 >= 0 && nextMin60 < nextMax60 && nextMax60 <= 100 &&
+        initial30 >= 0 && initial30 <= 100 && initial60 >= 0 && initial60 <= 100)) return;
   if (strcmp(revision, nextRevision) == 0) return;
 
-  if (strcmp(plotId, nextPlot) != 0) previousState = -1;
+  if (strcmp(binding, nextBinding) != 0 || strcmp(plotId, nextPlot) != 0) {
+    strcpy(binding, nextBinding);
+    mode = 0;
+    requestedMode = -1;
+    previousState = -1;
+    noTone(BUZZER);
+    h30 = initial30;
+    h60 = initial60;
+    baselinePot30 = analogRead(POT30);
+    baselinePot60 = analogRead(POT60);
+    hold30 = true;
+    hold60 = true;
+    Serial.printf("Parcela %s iniciada desde la app: %.1f / %.1f\n", nextPlot, h30, h60);
+  }
   strcpy(plotId, nextPlot);
   strcpy(revision, nextRevision);
   min30 = nextMin30;
@@ -127,6 +146,8 @@ const char* state(int value) {
 }
 void choose(int chosen) {
   mode=chosen;
+  hold30 = false;
+  hold60 = false;
   Serial.print("MODO: "); Serial.println(modes[mode]);
 }
 void setup() {
@@ -164,8 +185,12 @@ void loop() {
   if(millis()-lastSample<300) return;
   lastSample=millis();
   if(mode==0) {
-    h30=analogRead(POT30)*100.0/4095.0;
-    h60=analogRead(POT60)*100.0/4095.0;
+    const int raw30 = analogRead(POT30);
+    const int raw60 = analogRead(POT60);
+    if (abs(raw30 - baselinePot30) >= POT_MOVEMENT) hold30 = false;
+    if (abs(raw60 - baselinePot60) >= POT_MOVEMENT) hold60 = false;
+    if (!hold30) h30 = raw30 * 100.0 / 4095.0;
+    if (!hold60) h60 = raw60 * 100.0 / 4095.0;
   } else if(mode==1) {h30=32.5;h60=30.0;}
   else if(mode==2) {h30=26.0;h60=24.0;}
   else {h30=22.0;h60=20.0;}
