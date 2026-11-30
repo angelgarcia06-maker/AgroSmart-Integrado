@@ -1,4 +1,4 @@
-# AgroSmart Field (v1.0.2)
+# AgroSmart Field (v1.0.5)
 
 [![Android Version](https://img.shields.io/badge/Android-8.0%2B%20(API%2026%2B)-brightgreen.svg)](https://developer.android.com)
 [![Target SDK](https://img.shields.io/badge/Target%20SDK-35%20(Android%2015)-blue.svg)](https://developer.android.com)
@@ -11,15 +11,10 @@
 
 ---
 
-## 📱 Descarga del APK
+## APK de prueba
 
-El ejecutable compilado y firmado para pruebas se encuentra disponible directamente en la raíz de este repositorio:
-
-* **Descarga directa:** [`AgroSmart-Field-debug.apk`](./AgroSmart-Field-debug.apk) (20.6 MB)
-* **Versión:** `v1.0.2` (build 3)
-* **Package:** `com.agrosmart.field`
-* **Instalación:** Habilitar «Instalar aplicaciones de fuentes desconocidas» en el dispositivo Android (versión 8.0 Oreo o superior) y abrir el archivo APK.
-
+La compilación de la versión actual genera `app/build/outputs/apk/debug/app-debug.apk`.
+El archivo [AgroSmart-Field-debug.apk](./AgroSmart-Field-debug.apk) de la raíz corresponde a la versión histórica 1.0.2.
 ---
 
 ## 🌿 Visión General del Proyecto
@@ -129,34 +124,35 @@ app/src/main/java/com/agrosmart/field/
 
 ## 💻 Compilación y Ejecución desde Código
 
-### Requisitos Previos
-* JDK 17 o JDK 21.
-* Android Studio Ladybug / Meerkat (o superior) o Android SDK Platform 35 instalado en terminal.
+### Requisitos
 
-### Comandos de Terminal
+- JDK 21 para Gradle, según `gradle/gradle-daemon-jvm.properties`.
+- Android SDK Platform 35 y Build-Tools 36.0.0. Instálalos desde SDK Manager en Android Studio.
+- Emulador o dispositivo con Android 8.0 o superior (API 26+).
 
-1. **Clonar el repositorio:**
-   ```bash
-   git clone git@github.com:respaldoperez348-rgb/AgroSmart.git
-   cd AgroSmart
-   ```
+### Compilar en Windows
 
-2. **Ejecutar la suite de pruebas unitarias:**
-   ```bash
-   ./gradlew test
-   ```
+Abre la carpeta del repositorio en Android Studio y sincroniza Gradle. Desde PowerShell, en la raíz:
 
-3. **Compilar el APK de depuración:**
-   ```bash
-   ./gradlew assembleDebug
-   ```
-   El APK resultante se generará en `app/build/outputs/apk/debug/app-debug.apk`.
+```powershell
+git clone https://github.com/angelgarcia06-maker/AgroSmart-Integrado.git
+Set-Location AgroSmart-Integrado
+.\gradlew.bat testDebugUnitTest assembleDebug
+```
 
-4. **Instalar directamente en dispositivo conectado por USB / ADB:**
-   ```bash
-   adb install -r AgroSmart-Field-debug.apk
-   ```
+En Linux o macOS, usa `./gradlew testDebugUnitTest assembleDebug`. Para instalar la compilación generada en el emulador, arrastra el APK de `app/build/outputs/apk/debug/` a su ventana. Si antes se instaló un APK firmado con otra clave, usa un emulador separado para conservar los datos de esa instalación.
 
+### Probar Wokwi
+
+1. Inicia el [proyecto de simulación](https://wokwi.com/projects/482062333302806529). El firmware que acompaña al código Android está en [prototype/wokwi/sketch.ino](./prototype/wokwi/sketch.ino).
+2. En la app, toca el icono del perfil para abrir **Ajustes**. En **Wokwi por MQTT**, elige una **Parcela vinculada** y activa el interruptor.
+3. Espera que aparezca **Umbrales sincronizados**. Prueba un escenario con los botones de Wokwi.
+4. Cambia de parcela. El LCD debe mostrar el nuevo ID, cargar sus últimas lecturas guardadas y volver a modo manual.
+5. Como técnico, edita un umbral en el detalle de la parcela vinculada. Comprueba el nuevo rango en el LCD.
+
+### Hacer cambios
+
+Actualiza `main`, crea una rama para tu corrección, ejecuta las pruebas y abre un pull request hacia `main`.
 ---
 
 ## 📋 Parcelas Piloto de Tambogrande (Datos Demostrativos)
