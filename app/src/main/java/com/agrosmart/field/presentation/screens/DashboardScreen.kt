@@ -306,6 +306,7 @@ fun DashboardScreen(
                 title = "Atención requerida: ${firstAlert.plotName}",
                 subtitle = "Suelo registra ${firstAlert.currentMoisturePercent}% a ${firstAlert.depthCm} cm (mínimo: ${firstAlert.thresholdPercent}%). Toca para revisar y registrar decisión.",
                 icon = Icons.Default.WaterDrop,
+                containerColor = CriticalRed,
                 onClick = onNavigateToAlerts
             )
         } else {
