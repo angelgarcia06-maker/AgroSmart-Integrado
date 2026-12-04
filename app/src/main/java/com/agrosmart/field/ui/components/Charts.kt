@@ -61,7 +61,7 @@ fun MoistureBarMiniChart(
 fun HistoricalMoistureLineChart(
     readings30cm: List<SensorReadingEntity>,
     readings60cm: List<SensorReadingEntity>,
-    thresholdValue: Double = 28.0,
+    thresholdValue: Double? = null,
     modifier: Modifier = Modifier
         .fillMaxWidth()
         .height(180.dp)
@@ -70,35 +70,46 @@ fun HistoricalMoistureLineChart(
     Canvas(modifier = modifier) {
         val width = size.width
         val height = size.height
+        val allValues = buildList {
+            addAll(readings30cm.map { it.soilMoisturePercent })
+            addAll(readings60cm.map { it.soilMoisturePercent })
+            thresholdValue?.let { add(it) }
+        }.filter { it in 0.0..100.0 }
+        if (allValues.isEmpty()) return@Canvas
 
-        val minY = 15f
-        val maxY = 45f
+        val rawMin = allValues.min()
+        val rawMax = allValues.max()
+        val padding = ((rawMax - rawMin) * 0.15).coerceAtLeast(2.0)
+        val minY = (rawMin - padding).coerceAtLeast(0.0).toFloat()
+        val maxY = (rawMax + padding).coerceAtMost(100.0).toFloat()
+        val range = (maxY - minY).coerceAtLeast(1f)
         fun yPos(value: Double): Float {
             val clamped = value.toFloat().coerceIn(minY, maxY)
-            return height - ((clamped - minY) / (maxY - minY)) * height
+            return height - ((clamped - minY) / range) * height
         }
 
-        // Draw horizontal grid lines
-        val gridSteps = listOf(20.0, 30.0, 40.0)
+        // Líneas guía calculadas a partir de los datos disponibles.
+        val gridSteps = listOf(minY.toDouble(), ((minY + maxY) / 2.0), maxY.toDouble()).distinct()
         gridSteps.forEach { stepVal ->
             val y = yPos(stepVal)
             drawLine(
-                color = Color(0xFFE2E7DC),
+                color = Color(0xFFE2E7DC).copy(alpha = 0.5f),
                 start = Offset(0f, y),
                 end = Offset(width, y),
                 strokeWidth = 1.dp.toPx()
             )
         }
 
-        // Draw Threshold Guideline (dashed orange line)
-        val thresholdY = yPos(thresholdValue)
-        drawLine(
-            color = WarningOrange,
-            start = Offset(0f, thresholdY),
-            end = Offset(width, thresholdY),
-            strokeWidth = 1.5.dp.toPx(),
-            pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 8f), 0f)
-        )
+        thresholdValue?.let { threshold ->
+            val thresholdY = yPos(threshold)
+            drawLine(
+                color = WarningOrange,
+                start = Offset(0f, thresholdY),
+                end = Offset(width, thresholdY),
+                strokeWidth = 1.5.dp.toPx(),
+                pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 8f), 0f)
+            )
+        }
 
         // Draw 60cm readings line (Forest Green)
         if (readings60cm.isNotEmpty()) {

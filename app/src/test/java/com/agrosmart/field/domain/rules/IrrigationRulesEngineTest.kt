@@ -51,7 +51,7 @@ class IrrigationRulesEngineTest {
         assertTrue(result.shouldGenerateAlert)
         assertNotNull(result.alertToCreate)
         assertEquals("WARNING", result.alertToCreate?.severity)
-        assertEquals("PENDING", result.alertToCreate?.status)
+        assertEquals("DETECTED", result.alertToCreate?.status)
         assertTrue(result.alertToCreate?.message?.contains("26.5%") == true)
     }
 
@@ -161,7 +161,7 @@ class IrrigationRulesEngineTest {
 
         assertFalse("Should prevent duplicate alert", result.shouldGenerateAlert)
         assertNull(result.alertToCreate)
-        assertTrue(result.reason.contains("ya existe una alerta PENDIENTE"))
+        assertTrue(result.reason.contains("ya existe una alerta activa"))
     }
 
     @Test

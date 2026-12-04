@@ -1,140 +1,155 @@
-﻿# AgroSmart Field (v1.0.6)
+﻿# AgroSmart Field (v1.1.0)
 
 [![Android Version](https://img.shields.io/badge/Android-8.0%2B%20(API%2026%2B)-brightgreen.svg)](https://developer.android.com)
 [![Target SDK](https://img.shields.io/badge/Target%20SDK-35%20(Android%2015)-blue.svg)](https://developer.android.com)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.2.10-purple.svg)](https://kotlinlang.org)
 [![Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-darkgreen.svg)](https://developer.android.com/jetpack/compose)
 [![Architecture](https://img.shields.io/badge/Architecture-MVVM%20%2B%20Clean-orange.svg)]()
-[![Status](https://img.shields.io/badge/Build-Success-success.svg)]()
 
-> AplicaciÃ³n mÃ³vil nativa en Android para la optimizaciÃ³n y toma de decisiones de riego en parcelas piloto de cultivo de mango (variedades Kent y Edward) en Tambogrande, Valle San Lorenzo, Piura.
+> Aplicación móvil nativa en Android para la optimización y toma de decisiones de riego en parcelas piloto de cultivo de mango (variedades Kent y Edward) en Tambogrande, Valle San Lorenzo, Piura.
 
 ---
 
 ## APK de prueba
 
-Descarga [AgroSmart Field 1.0.6 para Android](./AgroSmart-Field-debug.apk). Es el APK de depuraciÃ³n (build 7) que incluye la integraciÃ³n MQTT con Wokwi y el reinicio al cambiar de parcela.
+Descarga [AgroSmart Field 1.1.0 para Android](./AgroSmart-Field-debug.apk). Es el APK de depuración (`versionCode 8`) con la interfaz responsiva, el centro de reportes PDF/XLSX/CSV, el ciclo de vida de alertas, el centro de dispositivos MQTT/Wokwi y las herramientas de campo.
 
-Si compilas el cÃ³digo en Android Studio, el APK se genera en `app/build/outputs/apk/debug/app-debug.apk`.
-
----
-
-## ðŸŒ¿ VisiÃ³n General del Proyecto
-
-**AgroSmart Field** es una herramienta agronÃ³mica orientada tanto al **pequeÃ±o productor agrÃ­cola** como al **tÃ©cnico de asociaciÃ³n de regantes**. Su objetivo es transformar las lecturas de humedad del suelo en dos estratos crÃ­ticos (30 cm y 60 cm) en recomendaciones accionables de riego, reduciendo el desperdicio de agua y previniendo el estrÃ©s hÃ­drico o rajado de fruta.
-
-### Identidad Visual y Experiencia de Usuario
-DiseÃ±ada siguiendo los lineamientos de accesibilidad WCAG y Material Design 3 con contraste optimizado:
-* **Verde bosque principal (`#166534`):** Identidad agronÃ³mica sobria y profesional.
-* **Verde hoja secundario (`#2E7D32`):** Estados Ã³ptimos y de confirmaciÃ³n.
-* **Fondo crema (`#F7F8F4`):** ReducciÃ³n de fatiga visual bajo luz solar en campo.
-* **Naranja preventivo (`#D97706`):** Alertas de humedad baja antes de alcanzar marchitez.
-* **Rojo crÃ­tico (`#B91C1C`):** Alertas crÃ­ticas y caÃ­das de conectividad.
-* **Superficies tÃ¡ctiles (`>= 48 dp`):** Botones e interruptores adaptados para uso cÃ³modo con guantes o en campo.
+Si compilas el código en Android Studio, el APK se genera en `app/build/outputs/apk/debug/app-debug.apk`.
 
 ---
 
-## ðŸš€ Funcionalidades Principales
+## Visión general
 
-### 1. Perfiles de DemostraciÃ³n Locales
-* **Productor AgrÃ­cola:** Visualiza sus parcelas asignadas (ej. Parcela 01 Â«El AlgarroboÂ» y Parcela 02 Â«Los MangosÂ») con interfaz simplificada de acciÃ³n inmediata.
-* **TÃ©cnico de la AsociaciÃ³n:** Acceso al piloto completo de 5 parcelas de Tambogrande, ajuste tÃ©cnico de umbrales con bitÃ¡cora de auditorÃ­a y monitoreo de telemetrÃ­a LoRaWAN.
+**AgroSmart Field** transforma las lecturas de humedad del suelo en dos estratos críticos (30 cm y 60 cm) en recomendaciones accionables de riego, reduciendo el desperdicio de agua y previniendo el estrés hídrico o el rajado de fruta. La app diferencia siempre entre **dato ausente** y **valor cero**: si no hay lectura válida, la interfaz lo indica y no inventa porcentajes, coordenadas ni condiciones meteorológicas.
 
-### 2. Dashboard Operativo (Â«Mis parcelasÂ»)
-* Saludo personalizado, resumen del estado hÃ­drico global y fecha de Ãºltima transmisiÃ³n.
-* **PriorizaciÃ³n de urgencia:** Las parcelas que requieren atenciÃ³n aparecen primero en la lista.
-* Acceso rÃ¡pido a alertas pendientes con tarjeta de recomendaciÃ³n de acciÃ³n.
+### Perfiles de demostración
 
-### 3. Detalle de Parcela y Monitoreo Estratificado
-* **Estrato Superficial (30 cm):** Zona de absorciÃ³n activa donde las raÃ­ces de mango absorben agua rÃ¡pidamente.
-* **Estrato Profundo (60 cm):** Reserva hÃ­drica del perfil de suelo que evita el lavado de nutrientes.
-* Contexto microclimÃ¡tico ambiental (temperatura, humedad relativa y viento) con nota explÃ­cita de no diagnÃ³stico de enfermedades.
-* GrÃ¡fico de histÃ³rico de humedad de 24-48 horas con lÃ­nea de umbral objetivo rotulada.
+* **Productor agrícola (`USR-01`):** parcela 01 y parcela 02, con interfaz simplificada de acción inmediata.
+* **Técnico de la asociación (`USR-02`):** las cinco parcelas del piloto, ajuste de umbrales con bitácora de auditoría y monitoreo de telemetría.
 
-### 4. Laboratorio de Pruebas (Simulador de TelemetrÃ­a)
-* Generador de lecturas sintÃ©ticas integrado sin depender de hardware fÃ­sico ni internet.
-* Presets rÃ¡pidos para demostraciÃ³n en video y evaluaciÃ³n tÃ©cnica:
-  * `20%` (Simular humedad bajo umbral -> Alerta inmediata).
-  * `25%` (Humedad preventiva).
-  * `40%` (Rango Ã³ptimo posterior al riego).
-  * `65%` (Capacidad de campo alta).
-* Control deslizante (*slider*) para simular valores arbitrarios en 30 cm o 60 cm.
-* SimulaciÃ³n de caÃ­da y reconexiÃ³n de enlaces de red de sensores.
-
-### 5. Motor de Reglas y Alertas de Riego
-* EvaluaciÃ³n automÃ¡tica segÃºn umbrales mÃ­nimos configurados por parcela y profundidad.
-* Mensaje estandarizado con redacciÃ³n prudente:
-  > *Â«Humedad baja â€” Parcela 01. El suelo registra 25.4% a 30 cm; mÃ­nimo configurado: 28.0%. Revisa las condiciones de la parcela antes de decidir si corresponde regar.Â»*
-* PrevenciÃ³n de alertas duplicadas mientras exista una alerta pendiente activa.
-
-### 6. Registro de Decisiones de Riego
-* Registro formal de la decisiÃ³n del agricultor:
-  * **ReguÃ©:** Se aplicÃ³ el turno o ciclo de riego.
-  * **No reguÃ©:** DecisiÃ³n deliberada (ej. lluvias previstas, suelo hÃºmedo en profundidad).
-  * **Pendiente de revisiÃ³n:** En espera de inspecciÃ³n visual en campo.
-* CÃ¡lculo en tiempo real de la **Adherencia a tiempo (< 24 horas)**.
-* Historial persistente en base de datos local con fecha, hora, usuario y notas.
-
-### 7. Indicadores y Reportes de Piloto
-* **Adherencia < 24 h:** `(Alertas atendidas a tiempo / Total alertas) Ã— 100` (Meta propuesta: â‰¥ 70%).
-* **Disponibilidad de TelemetrÃ­a:** `(Lecturas recibidas / Lecturas esperadas) Ã— 100` (Meta propuesta: â‰¥ 95%).
-* **Consumo de Agua (mÂ³/ha):** Registro y grÃ¡fica de volumen de agua aplicado por hectÃ¡rea (Meta propuesta: reducciÃ³n del 15%).
-* **Descarte de Fruta Exploratorio:** Seguimiento exploratorio de pÃ©rdidas por estrÃ©s hÃ­drico o rajado de fruto (Meta propuesta: -10%).
-* **Aviso de LÃ­nea Base:** IndicaciÃ³n honesta de datos insuficientes para comparaciÃ³n con campaÃ±as previas.
-
-### 8. AuditorÃ­a y Ajustes
-* BitÃ¡cora inmutable de modificaciones de umbrales con usuario, fecha, valores anteriores/nuevos y motivo agronÃ³mico obligatorio.
-* Bandeja de SMS simulada localmente (canal mÃ­nimo para zonas rurales sin conectividad de datos).
-* BotÃ³n de **Â«Restablecer Datos DemoÂ»** para reiniciar la base de datos a su estado inicial limpio y repetir tomas de grabaciÃ³n sin inconsistencias.
+Los datos sembrados son demostrativos y se identifican con el origen `DEMO_SEED`.
 
 ---
 
-## ðŸ› ï¸ TecnologÃ­as y Arquitectura
+## Funcionalidades principales
 
-La aplicaciÃ³n estÃ¡ construida siguiendo las mejores prÃ¡cticas de desarrollo Android moderno:
+### 1. Dashboard operativo
 
-```
+* Saludo personalizado, resumen del estado hídrico y fecha de la última transmisión real.
+* Priorización de parcelas y alertas activas por severidad y antigüedad.
+* Accesos rápidos responsivos a alertas, historial, herramientas y reportes.
+* Mini-gráfica construida con lecturas almacenadas (sin valores decorativos).
+* Tarjetas de sensor con el origen real del dato: semilla demo, simulador local o Wokwi.
+
+### 2. Detalle de parcela y monitoreo estratificado
+
+* **Estrato superficial (30 cm):** zona de absorción activa.
+* **Estrato profundo (60 cm):** reserva hídrica del perfil de suelo.
+* Perfil de suelo interactivo con las dos profundidades y sus umbrales.
+* Historial de **24 h, 7 días, 30 días, 90 días y todo**, ordenado por marca de tiempo.
+* Valores ambientales opcionales: si no existen, se muestran como no disponibles.
+* Registro de ubicación **solo con acción explícita** del usuario (GPS o coordenadas manuales). No se generan coordenadas de ejemplo.
+* Enlace a la ubicación guardada mediante una intención de mapa; la app no incluye mosaicos de mapas.
+
+### 3. Motor de reglas y alertas
+
+* Evaluación automática por umbral mínimo, profundidad y parcela.
+* Histéresis y persistencia configurables para evitar alertas por ruido.
+* Ciclo de vida explícito: `DETECTED` → `PENDING` → `IN_REVIEW` → `ATTENDED` / `RECOVERED` / `CLOSED`.
+* Filtros de alertas activas, atendidas, cerradas y todas; línea de tiempo de eventos.
+* Registro de decisión (**Regué**, **No regué**, **Pendiente de revisión**) con notas y adherencia a 24 h.
+* Recordatorios locales configurables y deduplicación de notificaciones.
+* Compatibilidad de lectura con estados heredados `REVIEWED` y `DISMISSED`.
+
+### 4. Centro de reportes
+
+* Rangos: hoy, 7, 30, 90 días y todo el historial.
+* Selección de cualquier cantidad de parcelas visibles (sin límite de cuatro).
+* Formatos **PDF**, **XLSX** y **CSV** generados en el dispositivo.
+* Vista previa resumen antes de exportar.
+* Guardado mediante Storage Access Framework o compartición con `FileProvider`.
+* Sin línea base arbitraria de 400 m³/ha: solo se muestran metas y datos realmente registrados.
+* El reporte incluye lecturas, alertas, decisiones, consumo de agua, descartes, cambios de umbral y fuentes de telemetría.
+
+### 5. Herramientas de campo
+
+* **Calculadora de agua:** caudal, duración, superficie y costo; acepta coma o punto decimal y rechaza valores inválidos.
+* **Descarte de fruta:** porcentaje, motivo, kilos opcionales y notas. Los kilos no informados quedan nulos, no en cero.
+* **Calendario:** riegos, inspecciones, observaciones y recordatorios por parcela.
+* **Observaciones locales:** reglas explicables basadas en los datos almacenados, con evidencia y sin modelos remotos.
+* **Parcelas y ubicación:** listado según el perfil activo y registro manual/GPS de coordenadas.
+
+### 6. Centro de dispositivos y Wokwi
+
+* Configuración local del broker MQTT, TLS opcional y credenciales opcionales.
+* Activación de Wokwi por parcela y visualización de sesiones de telemetría (válidas, inválidas y descartadas).
+* Escenarios **MANUAL**, **NORMAL**, **BAJA** y **CRÍTICA** enviados por MQTT con identificador de comando.
+* Estado del comando: `ENVIANDO`, `CONFIRMADO` o `SIN ACK`; la confirmación solo se acepta por telemetría válida con la misma revisión y parcela.
+* El firmware de `prototype/wokwi/sketch.ino` incluye el canal de escenarios y responde en la telemetría siguiente.
+
+### 7. Ajustes y datos
+
+* Selector de tema: sistema, claro u oscuro.
+* Exportación de respaldo JSON de solo lectura con todas las tablas.
+* Purga de lecturas antiguas conservando el historial reciente.
+* Restablecimiento de datos demo.
+* Versión visible `1.1.0` (build 8).
+
+### 8. Interfaz responsiva y accesible
+
+* Diseño probado en anchos de 320, 360, 393, 412 y 600+ dp.
+* Soporte de escala de fuente hasta 200 %, orientación horizontal y modo oscuro.
+* Objetivos táctiles de al menos 48 dp y formularios desplazables con ajuste de teclado.
+* Uso de colores de `MaterialTheme` y respeto de insets del sistema.
+
+---
+
+## Tecnologías y arquitectura
+
+```text
 app/src/main/java/com/agrosmart/field/
-â”œâ”€â”€ data/
-â”‚   â”œâ”€â”€ local/
-â”‚   â”‚   â”œâ”€â”€ dao/             # Room DAOs con consultas reactivas Flow
-â”‚   â”‚   â”œâ”€â”€ entity/          # Entidades SQLite (Plot, Sensor, Reading, Alert, etc.)
-â”‚   â”‚   â”œâ”€â”€ preferences/     # DataStore Preferences para usuario activo y estado simulador
-â”‚   â”‚   â””â”€â”€ AgroSmartDatabase.kt
-â”‚   â””â”€â”€ repository/          # Repositorio Ãºnico como fuente de verdad
-â”œâ”€â”€ domain/
-â”‚   â”œâ”€â”€ model/               # Modelos de dominio puros y enums (ActionType, UserRole)
-â”‚   â””â”€â”€ rules/               # Motor de alertas puro (IrrigationRulesEngine) con pruebas unitarias
-â”œâ”€â”€ notification/            # Notificaciones nativas Android (NotificationManager)
-â”œâ”€â”€ presentation/
-â”‚   â”œâ”€â”€ navigation/          # Navigation Compose con 4 tabs principales y rutas secundarias
-â”‚   â”œâ”€â”€ screens/             # Composables (Dashboard, Plots, PlotDetail, Alerts, Reports, etc.)
-â”‚   â””â”€â”€ viewmodel/           # AgroSmartViewModel (StateFlow reactivo con combine)
-â”œâ”€â”€ simulation/              # ITelemetrySource y LocalTelemetrySimulator
-â””â”€â”€ ui/
-    â”œâ”€â”€ components/          # Componentes reutilizables, gauges y grÃ¡ficos Canvas
-    â””â”€â”€ theme/               # Color.kt, Type.kt y Theme.kt (Material 3)
+├── data/
+│   ├── local/
+│   │   ├── dao/             # DAOs Room con consultas reactivas Flow
+│   │   ├── entity/          # Entidades SQLite y constantes de estado
+│   │   ├── preferences/     # DataStore: usuario, tema, MQTT, Wokwi y simulador
+│   │   └── AgroSmartDatabase.kt
+│   └── repository/          # Fuente única de verdad y procesamiento de telemetría
+├── domain/
+│   ├── model/               # Modelos de dominio puros
+│   ├── reports/             # Datos, CSV, XLSX y PDF sin dependencias externas
+│   ├── rules/               # Motor de alertas puro y testeable
+│   └── tools/               # Calculadora de agua y motor de observaciones
+├── notification/            # Notificaciones y recordatorios nativos
+├── presentation/
+│   ├── navigation/          # Navigation Compose
+│   ├── screens/             # Dashboard, parcelas, alertas, reportes, ajustes, etc.
+│   └── viewmodel/           # AgroSmartViewModel con StateFlow
+├── simulation/              # Simulador local y fuente MQTT/Wokwi
+└── ui/
+    ├── components/          # Gráficos Canvas, perfil de suelo y componentes comunes
+    ├── theme/               # Esquemas claro/oscuro Material 3
+    └── Responsive.kt        # Breakpoints y tamaños adaptativos
 ```
 
-* **Lenguaje:** Kotlin 2.2.10 (Gradle Kotlin DSL).
-* **UI:** Jetpack Compose con Material Design 3.
-* **Persistencia:** Room 2.8.5 con KSP (Kotlin Symbol Processing).
-* **Concurrencia:** Kotlin Coroutines y StateFlow reactivos.
-* **Pruebas:** JUnit 4 con cobertura completa de lÃ³gica de negocio y cÃ¡lculo de mÃ©tricas en `IrrigationRulesEngineTest`.
+* **Lenguaje:** Kotlin 2.2.10 con Gradle Kotlin DSL.
+* **UI:** Jetpack Compose + Material 3.
+* **Persistencia:** Room 2.8.5 con KSP, esquema exportado en `app/schemas/` y migración explícita 1 → 2.
+* **Concurrencia:** corrutinas y `StateFlow`.
+* **Red:** Eclipse Paho MQTT 1.2.5 sobre TCP o TLS.
+* **Pruebas:** JUnit 4 (16 pruebas unitarias).
 
 ---
 
-## ðŸ’» CompilaciÃ³n y EjecuciÃ³n desde CÃ³digo
+## Compilación y ejecución
 
 ### Requisitos
 
-- JDK 21 para Gradle, segÃºn `gradle/gradle-daemon-jvm.properties`.
-- Android SDK Platform 35 y Build-Tools 36.0.0. InstÃ¡lalos desde SDK Manager en Android Studio.
-- Emulador o dispositivo con Android 8.0 o superior (API 26+).
+* JDK 21 para Gradle, según `gradle/gradle-daemon-jvm.properties`.
+* Android SDK Platform 35 y Build-Tools 36.0.0.
+* Emulador o dispositivo con Android 8.0 o superior (API 26+).
 
 ### Compilar en Windows
-
-Abre la carpeta del repositorio en Android Studio y sincroniza Gradle. Desde PowerShell, en la raÃ­z:
 
 ```powershell
 git clone https://github.com/angelgarcia06-maker/AgroSmart-Integrado.git
@@ -142,34 +157,50 @@ Set-Location AgroSmart-Integrado
 .\gradlew.bat testDebugUnitTest assembleDebug
 ```
 
-En Linux o macOS, usa `./gradlew testDebugUnitTest assembleDebug`. Para instalar la compilaciÃ³n generada en el emulador, arrastra el APK de `app/build/outputs/apk/debug/` a su ventana. Si antes se instalÃ³ un APK firmado con otra clave, usa un emulador separado para conservar los datos de esa instalaciÃ³n.
+En Linux o macOS usa `./gradlew testDebugUnitTest assembleDebug`. El APK queda en `app/build/outputs/apk/debug/app-debug.apk`.
+
+### Ejecutar pruebas
+
+```powershell
+.\gradlew.bat testDebugUnitTest --console=plain
+```
+
+Las pruebas cubren el motor de reglas, la calculadora de agua y el motor de observaciones. No hay pruebas instrumentadas en este repositorio.
 
 ### Probar Wokwi
 
-1. Inicia el [proyecto de simulaciÃ³n](https://wokwi.com/projects/482062333302806529). El firmware que acompaÃ±a al cÃ³digo Android estÃ¡ en [prototype/wokwi/sketch.ino](./prototype/wokwi/sketch.ino).
-2. En la app, toca el icono del perfil para abrir **Ajustes**. En **Wokwi por MQTT**, elige una **Parcela vinculada** y activa el interruptor.
-3. Espera que aparezca **Umbrales sincronizados**. Prueba un escenario con los botones de Wokwi.
-4. Cambia de parcela. El LCD debe mostrar el nuevo ID, cargar sus Ãºltimas lecturas guardadas y volver a modo manual.
-5. Como tÃ©cnico, edita un umbral en el detalle de la parcela vinculada. Comprueba el nuevo rango en el LCD.
+1. Inicia el [proyecto de simulación](https://wokwi.com/projects/482062333302806529). El firmware de referencia está en [prototype/wokwi/sketch.ino](./prototype/wokwi/sketch.ino).
+2. Abre **Ajustes → Centro de dispositivos**, elige la parcela vinculada y activa Wokwi.
+3. Espera la sincronización de umbrales y prueba un escenario. La app solo mostrará **CONFIRMADO** cuando reciba telemetría válida con el identificador del comando.
+4. Si actualizas el firmware en el proyecto remoto de Wokwi, el canal de escenarios funcionará de extremo a extremo. El repositorio incluye el sketch, pero **no puede modificar el proyecto remoto**.
 
 ### Hacer cambios
 
-Actualiza `main`, crea una rama para tu correcciÃ³n, ejecuta las pruebas y abre un pull request hacia `main`.
----
-
-## ðŸ“‹ Parcelas Piloto de Tambogrande (Datos Demostrativos)
-
-| ID | Nombre de Parcela | Sector | Cultivo | Superficie | Riego | Productor |
-|---|---|---|---|---|---|---|
-| `P-01` | Parcela 01 - El Algarrobo | Sector Malingas | Mango Kent | 4.5 ha | Goteo | Don Pedro Yovera |
-| `P-02` | Parcela 02 - Los Mangos | Sector Cruceta | Mango Kent | 6.0 ha | Gravedad | Don Pedro Yovera |
-| `P-03` | Parcela 03 - San Isidro | Sector Pedregal | Mango Edward | 3.2 ha | Goteo | DoÃ±a MarÃ­a Villegas |
-| `P-04` | Parcela 04 - La Esperanza | Sector Tejedores | Mango Kent | 8.0 ha | Gravedad | Don Juan Sandoval |
-| `P-05` | Parcela 05 - Santa Rosa | Sector Curumuy | Mango Edward | 2.5 ha | Goteo | DoÃ±a Rosa Carmen |
+Actualiza `main`, crea una rama para tu corrección, ejecuta las pruebas y abre un pull request hacia `main`.
 
 ---
 
-## âš–ï¸ Descargo AgronÃ³mico y MetodolÃ³gico
+## Parcelas piloto de Tambogrande (datos demostrativos)
 
-> **Aviso Importante:** Los valores de telemetrÃ­a y umbrales provistos en esta aplicaciÃ³n corresponden a un entorno de **demostraciÃ³n y simulaciÃ³n tÃ©cnica** para validar la usabilidad y flujo operativo del MVP. No deben utilizarse como recomendaciones agronÃ³micas validadas para la toma de decisiones crÃ­ticas en campo real sin la supervisiÃ³n previa de un ingeniero agrÃ³nomo especialista en riego.
+| ID | Nombre | Sector | Cultivo | Superficie | Riego |
+|---|---|---|---|---|---|
+| `P-01` | Parcela 01 - El Algarrobo | Tambogrande, Valle San Lorenzo | Mango Kent | 4.5 ha | Goteo |
+| `P-02` | Parcela 02 - San Isidro | Tambogrande, Malingas | Mango Kent | 6.0 ha | Gravedad |
+| `P-03` | Parcela 03 - La Esperanza | Tambogrande, CP3 | Mango Edward | 3.2 ha | Goteo |
+| `P-04` | Parcela 04 - Santa Margarita | Tambogrande, Tejedores | Mango Kent | 7.8 ha | Gravedad |
+| `P-05` | Parcela 05 - Valle Hermoso | Tambogrande, Hualtaco | Mango Edward | 2.4 ha | Goteo |
 
+Las coordenadas no vienen sembradas. Se registran desde la app cuando el usuario lo decide.
+
+---
+
+## Documentación adicional
+
+* [CHANGELOG.md](./CHANGELOG.md): cambios de la versión 1.1.0 frente a 1.0.6.
+* [docs/DOCUMENTACION_TECNICA.md](./docs/DOCUMENTACION_TECNICA.md): arquitectura, base de datos, protocolo MQTT, reportes, pruebas y limitaciones.
+
+---
+
+## Descargo agronómico y metodológico
+
+> **Aviso importante:** Los valores de telemetría, umbrales y registros incluidos corresponden a un entorno de **demostración y simulación técnica** para validar la usabilidad y el flujo operativo del MVP. No deben utilizarse como recomendaciones agronómicas validadas para decisiones críticas en campo real sin la supervisión previa de un ingeniero agrónomo especialista en riego.

@@ -39,7 +39,7 @@ class LocalNotificationHelper(private val context: Context) {
         }
     }
 
-    fun showIrrigationAlertNotification(alert: IrrigationAlertEntity) {
+    fun showIrrigationAlertNotification(alert: IrrigationAlertEntity, isReminder: Boolean = false) {
         val intent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
         }
@@ -53,6 +53,8 @@ class LocalNotificationHelper(private val context: Context) {
 
         val title = if (alert.severity == "CRITICAL") {
             "⚠️ ALERTA CRÍTICA: ${alert.plotName}"
+        } else if (isReminder) {
+            "🔔 Recordatorio: ${alert.plotName}"
         } else {
             "💧 Alerta de Riego: ${alert.plotName}"
         }

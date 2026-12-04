@@ -21,6 +21,7 @@ const char* MQTT_HOST = "broker.hivemq.com";
 const uint16_t MQTT_PORT = 1883;
 const char* MQTT_TOPIC = "agrosmart/480870245162689537/telemetry/v2";
 const char* CONFIG_TOPIC = "agrosmart/480870245162689537/config/v2";
+const char* SCENARIO_TOPIC = "agrosmart/480870245162689537/scenario/v2";
 const unsigned long MQTT_RETRY_MS = 5000;
 const unsigned long TELEMETRY_MS = 1500;
 WiFiClient wifiClient;
@@ -37,6 +38,43 @@ bool hold30 = false, hold60 = false;
 const int POT_MOVEMENT = 8;
 double min30 = 28.0, max30 = 42.0, min60 = 26.0, max60 = 40.0;
 unsigned long configChangedAt = 0;
+char scenarioCommandId[17] = "";
+unsigned long scenarioAckUntil = 0;
+
+int scenarioMode(const char* name) {
+  for (int i = 0; i < 4; i++) {
+    if (strcmp(name, modes[i]) == 0) return i;
+  }
+  return -1;
+}
+
+// Formato: revision|binding|parcela|MODO|commandId
+// Solo se acepta si la revision, el binding y la parcela coinciden con la
+// configuracion activa. La confirmacion se envia en la telemetria siguiente.
+void applyScenario(char* topic, byte* payload, unsigned int length) {
+  char command[128];
+  if (strcmp(topic, SCENARIO_TOPIC) != 0 || length == 0 || length >= sizeof(command)) return;
+  memcpy(command, payload, length);
+  command[length] = '\0';
+
+  char nextRevision[33], nextBinding[33], nextPlot[13], nextMode[16], nextCommand[17];
+  int consumed = 0;
+  const int fields = sscanf(command, "%32[0-9a-f]|%32[0-9a-f]|%12[A-Z0-9-]|%15[A-Z]|%16[0-9a-f]%n",
+    nextRevision, nextBinding, nextPlot, nextMode, nextCommand, &consumed);
+  if (fields != 5 || consumed != length) return;
+  if (strlen(nextRevision) != 32 || strlen(nextBinding) != 32 ||
+      strlen(nextCommand) != 16) return;
+  if (!revision[0] || strcmp(revision, nextRevision) != 0) return;
+  if (strcmp(binding, nextBinding) != 0 || strcmp(plotId, nextPlot) != 0) return;
+
+  const int chosen = scenarioMode(nextMode);
+  if (chosen < 0) return;
+
+  strcpy(scenarioCommandId, nextCommand);
+  scenarioAckUntil = millis() + 4000;
+  requestedMode = chosen;
+  Serial.printf("Escenario %s solicitado (%s)\n", nextMode, scenarioCommandId);
+}
 
 void applyConfiguration(char* topic, byte* payload, unsigned int length) {
   char command[256];
@@ -81,6 +119,14 @@ void applyConfiguration(char* topic, byte* payload, unsigned int length) {
     plotId, min30, max30, min60, max60);
 }
 
+void handleMqttMessage(char* topic, byte* payload, unsigned int length) {
+  if (strcmp(topic, CONFIG_TOPIC) == 0) {
+    applyConfiguration(topic, payload, length);
+  } else if (strcmp(topic, SCENARIO_TOPIC) == 0) {
+    applyScenario(topic, payload, length);
+  }
+}
+
 void serviceMqtt() {
   if (WiFi.status() != WL_CONNECTED) {
     if (wifiConnected) Serial.println("Wi-Fi desconectado");
@@ -103,6 +149,11 @@ void serviceMqtt() {
     if (mqtt.connect(mqttClientId)) {
       if (!mqtt.subscribe(CONFIG_TOPIC, 1)) {
         Serial.println("No se pudo suscribir a la configuracion");
+        mqtt.disconnect();
+        return;
+      }
+      if (!mqtt.subscribe(SCENARIO_TOPIC, 1)) {
+        Serial.println("No se pudo suscribir a los escenarios");
         mqtt.disconnect();
         return;
       }
@@ -168,8 +219,8 @@ void setup() {
     static_cast<unsigned long>(esp_random()));
   mqtt.setServer(MQTT_HOST, MQTT_PORT);
   mqtt.setSocketTimeout(2);
-  mqtt.setBufferSize(384);
-  mqtt.setCallback(applyConfiguration);
+  mqtt.setBufferSize(512);
+  mqtt.setCallback(handleMqttMessage);
   WiFi.mode(WIFI_STA);
   WiFi.setAutoReconnect(true);
   Serial.println("Conectando a Wokwi-GUEST...");
@@ -219,11 +270,16 @@ void loop() {
   }
   if (millis() - lastPrint >= TELEMETRY_MS) {
     lastPrint = millis();
-    char payload[256];
+    char payload[320];
+    char scenarioField[48] = "";
+    if (scenarioCommandId[0] && (int32_t)(millis() - scenarioAckUntil) < 0) {
+      snprintf(scenarioField, sizeof(scenarioField),
+        ",\"scenarioCommandId\":\"%s\"", scenarioCommandId);
+    }
     snprintf(payload, sizeof(payload),
       "{\"station\":\"AGROSMART-DEMO-01\",\"simulated\":true,\"plotId\":\"%s\",\"revision\":\"%s\","
-      "\"h30\":%.1f,\"h60\":%.1f,\"state30\":\"%s\",\"state60\":\"%s\",\"mode\":\"%s\"}",
-      plotId, revision, reading30, reading60, state(s30), state(s60), modes[mode]);
+      "\"h30\":%.1f,\"h60\":%.1f,\"state30\":\"%s\",\"state60\":\"%s\",\"mode\":\"%s\"%s}",
+      plotId, revision, reading30, reading60, state(s30), state(s60), modes[mode], scenarioField);
     Serial.println(payload);
     if (mqtt.connected()) {
       if (mqtt.publish(MQTT_TOPIC, payload)) {

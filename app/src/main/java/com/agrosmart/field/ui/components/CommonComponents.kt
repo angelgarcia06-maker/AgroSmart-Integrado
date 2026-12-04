@@ -33,14 +33,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.agrosmart.field.ui.theme.BorderSubtle
-import com.agrosmart.field.ui.theme.CardWhite
-import com.agrosmart.field.ui.theme.DarkText
-import com.agrosmart.field.ui.theme.ForestGreen
-import com.agrosmart.field.ui.theme.LeafGreen
-import com.agrosmart.field.ui.theme.MutedText
 import com.agrosmart.field.ui.theme.OliveCardBg
-import com.agrosmart.field.ui.theme.WarningLight
 import com.agrosmart.field.ui.theme.WarningOrange
 
 @Composable
@@ -51,7 +44,7 @@ fun DemoBadge(
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(12.dp),
-        color = WarningLight.copy(alpha = 0.8f),
+        color = WarningOrange.copy(alpha = 0.15f).copy(alpha = 0.8f),
         border = BorderStroke(1.dp, WarningOrange.copy(alpha = 0.4f))
     ) {
         Row(
@@ -84,7 +77,7 @@ fun AgronomicDisclaimerCard(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
         color = Color(0xFFF9F9F6),
-        border = BorderStroke(1.dp, BorderSubtle)
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
     ) {
         Row(
             modifier = Modifier.padding(12.dp),
@@ -93,14 +86,14 @@ fun AgronomicDisclaimerCard(
             Icon(
                 imageVector = Icons.Default.Info,
                 contentDescription = null,
-                tint = MutedText,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(18.dp)
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = "Aviso: Datos de telemetría de prueba. No constituyen recomendaciones agronómicas validadas. Verifique en campo antes del riego.",
                 style = MaterialTheme.typography.labelSmall,
-                color = MutedText,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 lineHeight = 15.sp
             )
         }
@@ -181,14 +174,14 @@ fun StatCard(
     value: String,
     subtitle: String? = null,
     icon: ImageVector? = null,
-    iconColor: Color = ForestGreen,
+    iconColor: Color = MaterialTheme.colorScheme.primary,
     modifier: Modifier = Modifier
 ) {
     Card(
         modifier = modifier,
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = CardWhite),
-        border = BorderStroke(1.dp, BorderSubtle)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
     ) {
         Column(
             modifier = Modifier.padding(16.dp)
@@ -201,7 +194,7 @@ fun StatCard(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MutedText
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 if (icon != null) {
                     Box(
@@ -225,17 +218,16 @@ fun StatCard(
                 text = value,
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold,
-                color = DarkText
+                color = MaterialTheme.colorScheme.onSurface
             )
             if (subtitle != null) {
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.labelSmall,
-                    color = MutedText
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
     }
 }
-

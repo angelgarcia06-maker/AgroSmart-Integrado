@@ -47,17 +47,8 @@ import com.agrosmart.field.data.local.entity.SensorEntity
 import com.agrosmart.field.presentation.viewmodel.AgroSmartViewModel
 import com.agrosmart.field.ui.components.AgronomicDisclaimerCard
 import com.agrosmart.field.ui.components.DemoBadge
-import com.agrosmart.field.ui.theme.BorderSubtle
-import com.agrosmart.field.ui.theme.CardWhite
-import com.agrosmart.field.ui.theme.CreamBackground
-import com.agrosmart.field.ui.theme.CriticalLight
 import com.agrosmart.field.ui.theme.CriticalRed
-import com.agrosmart.field.ui.theme.DarkText
-import com.agrosmart.field.ui.theme.ForestGreen
-import com.agrosmart.field.ui.theme.LeafGreen
-import com.agrosmart.field.ui.theme.MutedText
 import com.agrosmart.field.ui.theme.SuccessGreen
-import com.agrosmart.field.ui.theme.SuccessLight
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -77,7 +68,7 @@ fun SensorsScreen(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .background(CreamBackground)
+            .background(MaterialTheme.colorScheme.background)
             .padding(horizontal = 20.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
@@ -93,7 +84,7 @@ fun SensorsScreen(
                     text = "Sensores Demostrativos",
                     style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.Bold,
-                    color = DarkText
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 DemoBadge()
             }
@@ -101,7 +92,7 @@ fun SensorsScreen(
             Text(
                 text = "Telemetría simulada a 30 y 60 cm en 5 parcelas del piloto Tambogrande.",
                 style = MaterialTheme.typography.bodyMedium,
-                color = MutedText
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
             Spacer(modifier = Modifier.height(8.dp))
@@ -109,22 +100,22 @@ fun SensorsScreen(
             // Prominent disclaimer banner
             Surface(
                 shape = RoundedCornerShape(12.dp),
-                color = ForestGreen.copy(alpha = 0.08f),
-                border = BorderStroke(1.dp, ForestGreen.copy(alpha = 0.2f)),
+                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.08f),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         imageVector = Icons.Default.Warning,
                         contentDescription = null,
-                        tint = ForestGreen,
+                        tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = "Sensores demostrativos: Datos simulados para la evaluación técnica del MVP. No se utilizan sensores físicos en campo.",
                         fontSize = 11.sp,
-                        color = ForestGreen,
+                        color = MaterialTheme.colorScheme.primary,
                         lineHeight = 15.sp
                     )
                 }
@@ -136,8 +127,8 @@ fun SensorsScreen(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = CardWhite),
-                border = BorderStroke(1.dp, BorderSubtle)
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
             ) {
                 Row(
                     modifier = Modifier
@@ -146,17 +137,17 @@ fun SensorsScreen(
                     horizontalArrangement = Arrangement.SpaceAround
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("Activos", color = MutedText, fontSize = 12.sp)
-                        Text("$activeCount / ${sensors.size}", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = DarkText)
+                        Text("Activos", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                        Text("$activeCount / ${sensors.size}", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = MaterialTheme.colorScheme.onSurface)
                     }
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("Disponibilidad", color = MutedText, fontSize = 12.sp)
+                        Text("Disponibilidad", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                         val avail = if (totalExpected == 0) 100.0 else (totalReceived.toDouble() / totalExpected.toDouble() * 100.0)
-                        Text("${(avail * 10).toInt() / 10.0}%", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = LeafGreen)
+                        Text("${(avail * 10).toInt() / 10.0}%", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = MaterialTheme.colorScheme.secondary)
                     }
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("Incidentes", color = MutedText, fontSize = 12.sp)
-                        Text("${incidents.size}", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = if (incidents.isEmpty()) DarkText else CriticalRed)
+                        Text("Incidentes", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                        Text("${incidents.size}", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = if (incidents.isEmpty()) MaterialTheme.colorScheme.onSurface else CriticalRed)
                     }
                 }
             }
@@ -166,7 +157,7 @@ fun SensorsScreen(
                 text = "Sensores Instalados en Campo",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
-                color = DarkText
+                color = MaterialTheme.colorScheme.onSurface
             )
         }
 
@@ -193,7 +184,7 @@ fun SensorsScreen(
                     text = "Registro de Incidentes de Conectividad",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    color = DarkText
+                    color = MaterialTheme.colorScheme.onSurface
                 )
             }
 
@@ -222,8 +213,8 @@ private fun SensorItemCard(
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = CardWhite),
-        border = BorderStroke(1.dp, if (isDisconnected) CriticalRed else BorderSubtle)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, if (isDisconnected) CriticalRed else MaterialTheme.colorScheme.outline)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
@@ -236,13 +227,13 @@ private fun SensorItemCard(
                         modifier = Modifier
                             .size(36.dp)
                             .clip(CircleShape)
-                            .background(if (isDisconnected) CriticalLight else LeafGreen.copy(alpha = 0.15f)),
+                            .background(if (isDisconnected) CriticalRed.copy(alpha = 0.14f) else MaterialTheme.colorScheme.secondary.copy(alpha = 0.15f)),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = if (isDisconnected) Icons.Default.SensorsOff else Icons.Default.Sensors,
                             contentDescription = null,
-                            tint = if (isDisconnected) CriticalRed else LeafGreen,
+                            tint = if (isDisconnected) CriticalRed else MaterialTheme.colorScheme.secondary,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -254,19 +245,19 @@ private fun SensorItemCard(
                             text = "${sensor.id} (${sensor.depthCm} cm)",
                             fontWeight = FontWeight.Bold,
                             fontSize = 15.sp,
-                            color = DarkText
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
                             text = plotName,
                             fontSize = 12.sp,
-                            color = MutedText
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
 
                 Surface(
                     shape = RoundedCornerShape(8.dp),
-                    color = if (isDisconnected) CriticalLight else SuccessLight
+                    color = if (isDisconnected) CriticalRed.copy(alpha = 0.14f) else SuccessGreen.copy(alpha = 0.14f)
                 ) {
                     Text(
                         text = if (isDisconnected) "DESCONECTADO" else "EN LÍNEA",
@@ -292,20 +283,20 @@ private fun SensorItemCard(
                         Text(
                             text = "Última transmisión: $timeFormatted",
                             fontSize = 11.sp,
-                            color = MutedText
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             text = if (isRecent) "(Reciente)" else "(Retrasada)",
                             fontSize = 10.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = if (isRecent) LeafGreen else CriticalRed
+                            color = if (isRecent) MaterialTheme.colorScheme.secondary else CriticalRed
                         )
                     }
                     Text(
                         text = "Paquetes: ${sensor.receivedReadingsCount} de ${sensor.expectedReadingsCount} esperados",
                         fontSize = 11.sp,
-                        color = DarkText
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                 }
 
@@ -341,8 +332,8 @@ private fun IncidentItemCard(
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = if (incident.isResolved) CardWhite else CriticalLight.copy(alpha = 0.5f)),
-        border = BorderStroke(1.dp, if (incident.isResolved) BorderSubtle else CriticalRed.copy(alpha = 0.4f))
+        colors = CardDefaults.cardColors(containerColor = if (incident.isResolved) MaterialTheme.colorScheme.surface else CriticalRed.copy(alpha = 0.14f).copy(alpha = 0.5f)),
+        border = BorderStroke(1.dp, if (incident.isResolved) MaterialTheme.colorScheme.outline else CriticalRed.copy(alpha = 0.4f))
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
             Row(
@@ -353,7 +344,7 @@ private fun IncidentItemCard(
                     text = "Sensor: ${incident.sensorId}",
                     fontWeight = FontWeight.Bold,
                     fontSize = 13.sp,
-                    color = DarkText
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
                     text = if (incident.isResolved) "Resuelto ($resolvedStr)" else "Activo (desde $startedStr)",
@@ -366,9 +357,8 @@ private fun IncidentItemCard(
             Text(
                 text = incident.incidentDetails,
                 fontSize = 11.sp,
-                color = MutedText
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
 }
-

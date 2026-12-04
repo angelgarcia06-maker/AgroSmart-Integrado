@@ -45,11 +45,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.agrosmart.field.presentation.viewmodel.AgroSmartViewModel
 import com.agrosmart.field.ui.components.DemoBadge
-import com.agrosmart.field.ui.theme.BorderSubtle
-import com.agrosmart.field.ui.theme.DarkText
-import com.agrosmart.field.ui.theme.ForestGreen
-import com.agrosmart.field.ui.theme.LeafGreen
-import com.agrosmart.field.ui.theme.MutedText
 
 @Composable
 fun LoginScreen(
@@ -61,7 +56,7 @@ fun LoginScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(ForestGreen)
+            .background(MaterialTheme.colorScheme.primary)
     ) {
         Column(
             modifier = Modifier
@@ -184,7 +179,7 @@ fun LoginScreen(
                     shape = RoundedCornerShape(28.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = Color.White,
-                        contentColor = ForestGreen
+                        contentColor = MaterialTheme.colorScheme.primary
                     )
                 ) {
                     Text(
@@ -242,13 +237,13 @@ private fun ProfileOptionCard(
                 modifier = Modifier
                     .size(40.dp)
                     .clip(CircleShape)
-                    .background(if (isSelected) ForestGreen.copy(alpha = 0.15f) else Color.White.copy(alpha = 0.2f)),
+                    .background(if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.15f) else Color.White.copy(alpha = 0.2f)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = if (isSelected) ForestGreen else Color.White,
+                    tint = if (isSelected) MaterialTheme.colorScheme.primary else Color.White,
                     modifier = Modifier.size(22.dp)
                 )
             }
@@ -260,12 +255,12 @@ private fun ProfileOptionCard(
                     text = title,
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp,
-                    color = if (isSelected) DarkText else Color.White
+                    color = if (isSelected) MaterialTheme.colorScheme.onSurface else Color.White
                 )
                 Text(
                     text = subtitle,
                     fontSize = 12.sp,
-                    color = if (isSelected) MutedText else Color.White.copy(alpha = 0.75f),
+                    color = if (isSelected) MaterialTheme.colorScheme.onSurfaceVariant else Color.White.copy(alpha = 0.75f),
                     lineHeight = 16.sp
                 )
             }
@@ -274,11 +269,10 @@ private fun ProfileOptionCard(
                 Icon(
                     imageVector = Icons.Default.CheckCircle,
                     contentDescription = null,
-                    tint = LeafGreen,
+                    tint = MaterialTheme.colorScheme.secondary,
                     modifier = Modifier.size(22.dp)
                 )
             }
         }
     }
 }
-

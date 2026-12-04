@@ -24,9 +24,6 @@ import androidx.compose.ui.unit.sp
 import com.agrosmart.field.presentation.viewmodel.AgroSmartViewModel
 import com.agrosmart.field.ui.components.AgronomicDisclaimerCard
 import com.agrosmart.field.ui.components.DemoBadge
-import com.agrosmart.field.ui.theme.CreamBackground
-import com.agrosmart.field.ui.theme.DarkText
-import com.agrosmart.field.ui.theme.MutedText
 
 @Composable
 fun PlotsScreen(
@@ -46,7 +43,7 @@ fun PlotsScreen(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .background(CreamBackground)
+            .background(MaterialTheme.colorScheme.background)
             .padding(horizontal = 20.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -62,7 +59,7 @@ fun PlotsScreen(
                     text = "Gestión de Parcelas",
                     style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.Bold,
-                    color = DarkText
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 DemoBadge()
             }
@@ -74,7 +71,7 @@ fun PlotsScreen(
                     "Vista de Productor: Parcelas asignadas a ${activeUser?.name}"
                 },
                 style = MaterialTheme.typography.bodyMedium,
-                color = MutedText,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 lineHeight = 18.sp
             )
 

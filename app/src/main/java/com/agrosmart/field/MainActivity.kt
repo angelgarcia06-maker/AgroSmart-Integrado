@@ -9,8 +9,12 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.core.content.ContextCompat
 import androidx.navigation.compose.rememberNavController
+import com.agrosmart.field.data.local.preferences.ThemeMode
 import com.agrosmart.field.presentation.navigation.AppNavigation
 import com.agrosmart.field.presentation.viewmodel.AgroSmartViewModel
 import com.agrosmart.field.presentation.viewmodel.AgroSmartViewModelFactory
@@ -41,7 +45,14 @@ class MainActivity : ComponentActivity() {
         }
 
         setContent {
-            AgroSmartTheme {
+            val themeMode by viewModel.themeMode.collectAsState()
+            val systemDark = isSystemInDarkTheme()
+            val darkTheme = when (themeMode) {
+                ThemeMode.SYSTEM -> systemDark
+                ThemeMode.LIGHT -> false
+                ThemeMode.DARK -> true
+            }
+            AgroSmartTheme(darkTheme = darkTheme) {
                 val navController = rememberNavController()
                 AppNavigation(
                     navController = navController,

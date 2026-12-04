@@ -35,21 +35,17 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.navArgument
 import com.agrosmart.field.presentation.screens.AlertsScreen
 import com.agrosmart.field.presentation.screens.DashboardScreen
+import com.agrosmart.field.presentation.screens.DeviceCenterScreen
 import com.agrosmart.field.presentation.screens.LoginScreen
 import com.agrosmart.field.presentation.screens.PlotDetailScreen
 import com.agrosmart.field.presentation.screens.PlotsScreen
 import com.agrosmart.field.presentation.screens.ReportsScreen
 import com.agrosmart.field.presentation.screens.SensorsScreen
 import com.agrosmart.field.presentation.screens.SettingsScreen
+import com.agrosmart.field.presentation.screens.ToolsScreen
 import com.agrosmart.field.presentation.viewmodel.AgroSmartViewModel
-import com.agrosmart.field.ui.theme.BorderSubtle
-import com.agrosmart.field.ui.theme.CardWhite
-import com.agrosmart.field.ui.theme.CreamBackground
-import com.agrosmart.field.ui.theme.DarkText
-import com.agrosmart.field.ui.theme.ForestGreen
-import com.agrosmart.field.ui.theme.LeafGreen
-import com.agrosmart.field.ui.theme.MutedText
 import com.agrosmart.field.ui.theme.WarningOrange
+import androidx.compose.material3.MaterialTheme
 
 @Composable
 fun AppNavigation(
@@ -63,18 +59,18 @@ fun AppNavigation(
     val showBottomBar = currentRoute != null && currentRoute != Screen.Login.route
 
     Scaffold(
-        containerColor = CreamBackground,
+        containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
             if (showBottomBar) {
                 Surface(
-                    color = CardWhite,
+                    color = MaterialTheme.colorScheme.surface,
                     tonalElevation = 6.dp,
                     shadowElevation = 10.dp,
                     shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, BorderSubtle)
+                    border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
                 ) {
                     NavigationBar(
-                        containerColor = CardWhite,
+                        containerColor = MaterialTheme.colorScheme.surface,
                         tonalElevation = 0.dp,
                         windowInsets = NavigationBarDefaults.windowInsets
                     ) {
@@ -130,11 +126,11 @@ fun AppNavigation(
                                     )
                                 },
                                 colors = NavigationBarItemDefaults.colors(
-                                    selectedIconColor = ForestGreen,
-                                    selectedTextColor = ForestGreen,
-                                    unselectedIconColor = MutedText,
-                                    unselectedTextColor = MutedText,
-                                    indicatorColor = LeafGreen.copy(alpha = 0.16f)
+                                    selectedIconColor = MaterialTheme.colorScheme.primary,
+                                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    indicatorColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.16f)
                                 )
                             )
                         }
@@ -175,6 +171,12 @@ fun AppNavigation(
                     },
                     onNavigateToSensors = {
                         navController.navigate(Screen.Sensors.route)
+                    },
+                    onNavigateToTools = {
+                        navController.navigate(Screen.Tools.route)
+                    },
+                    onNavigateToDevices = {
+                        navController.navigate(Screen.DeviceCenter.route)
                     }
                 )
             }
@@ -213,6 +215,25 @@ fun AppNavigation(
                 ReportsScreen(viewModel = viewModel)
             }
 
+            composable(Screen.Tools.route) {
+                ToolsScreen(
+                    viewModel = viewModel,
+                    onNavigateToPlot = { plotId ->
+                        navController.navigate(Screen.PlotDetail.createRoute(plotId))
+                    },
+                    onNavigateToDevices = {
+                        navController.navigate(Screen.DeviceCenter.route)
+                    }
+                )
+            }
+
+            composable(Screen.DeviceCenter.route) {
+                DeviceCenterScreen(
+                    viewModel = viewModel,
+                    onNavigateBack = { navController.popBackStack() }
+                )
+            }
+
             composable(Screen.Settings.route) {
                 SettingsScreen(
                     viewModel = viewModel,
@@ -223,10 +244,12 @@ fun AppNavigation(
                     },
                     onNavigateToSensors = {
                         navController.navigate(Screen.Sensors.route)
+                    },
+                    onNavigateToDevices = {
+                        navController.navigate(Screen.DeviceCenter.route)
                     }
                 )
             }
         }
     }
 }
-

@@ -1,5 +1,7 @@
 package com.agrosmart.field.presentation.screens
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -18,6 +20,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Backup
+import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.DeleteSweep
+import androidx.compose.material.icons.filled.Devices
 import androidx.compose.material.icons.filled.Engineering
 import androidx.compose.material.icons.filled.Grass
 import androidx.compose.material.icons.filled.History
@@ -34,6 +40,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -46,26 +53,25 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.agrosmart.field.data.local.entity.ThresholdAuditLogEntity
+import com.agrosmart.field.data.local.preferences.ThemeMode
 import com.agrosmart.field.presentation.viewmodel.AgroSmartViewModel
 import com.agrosmart.field.ui.components.AgronomicDisclaimerCard
 import com.agrosmart.field.ui.components.DemoBadge
-import com.agrosmart.field.ui.theme.BorderSubtle
-import com.agrosmart.field.ui.theme.CardWhite
-import com.agrosmart.field.ui.theme.CreamBackground
-import com.agrosmart.field.ui.theme.DarkText
-import com.agrosmart.field.ui.theme.ForestGreen
-import com.agrosmart.field.ui.theme.LeafGreen
-import com.agrosmart.field.ui.theme.MutedText
 import com.agrosmart.field.ui.theme.WarningOrange
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -74,8 +80,11 @@ import java.util.Locale
 fun SettingsScreen(
     viewModel: AgroSmartViewModel,
     onNavigateToLogin: () -> Unit,
-    onNavigateToSensors: () -> Unit = {}
+    onNavigateToSensors: () -> Unit = {},
+    onNavigateToDevices: () -> Unit = {}
 ) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val activeUser by viewModel.activeUser.collectAsState()
     val isWokwiActive by viewModel.isWokwiActive.collectAsState()
     val visiblePlots by viewModel.visiblePlots.collectAsState()
@@ -85,14 +94,42 @@ fun SettingsScreen(
     val isSimulatorActive by viewModel.isSimulatorActive.collectAsState()
     val smsLog by viewModel.simulatedSmsLog.collectAsState()
     val auditLogs by viewModel.auditLogs.collectAsState()
+    val themeMode by viewModel.themeMode.collectAsState()
+    val lastBackupAt by viewModel.lastBackupAt.collectAsState()
 
     var showResetConfirmDialog by remember { mutableStateOf(false) }
     var resetFeedbackMsg by remember { mutableStateOf<String?>(null) }
+    var backupFeedback by remember { mutableStateOf<String?>(null) }
+    var pruneFeedback by remember { mutableStateOf<String?>(null) }
+    var pendingBackupJson by remember { mutableStateOf<String?>(null) }
+
+    val backupLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        val json = pendingBackupJson
+        if (uri != null && json != null) {
+            scope.launch {
+                runCatching {
+                    withContext(Dispatchers.IO) {
+                        context.contentResolver.openOutputStream(uri)?.use { stream ->
+                            stream.write(json.toByteArray(Charsets.UTF_8))
+                        } ?: error("No se pudo abrir el destino.")
+                    }
+                }.onSuccess {
+                    viewModel.confirmBackupSaved()
+                    backupFeedback = "Respaldo JSON guardado."
+                }.onFailure {
+                    backupFeedback = "No se pudo guardar el respaldo: ${it.message ?: "error"}"
+                }
+            }
+        }
+        pendingBackupJson = null
+    }
 
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .background(CreamBackground)
+            .background(MaterialTheme.colorScheme.background)
             .padding(horizontal = 20.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
@@ -108,7 +145,7 @@ fun SettingsScreen(
                     text = "Ajustes y Configuración",
                     style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.Bold,
-                    color = DarkText
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 DemoBadge()
             }
@@ -116,7 +153,7 @@ fun SettingsScreen(
             Text(
                 text = "Control de perfiles demostrativos, simulador de telemetría y auditoría técnica.",
                 style = MaterialTheme.typography.bodyMedium,
-                color = MutedText
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
 
@@ -125,8 +162,8 @@ fun SettingsScreen(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = CardWhite),
-                border = BorderStroke(1.dp, BorderSubtle)
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
             ) {
                 Column(modifier = Modifier.padding(18.dp)) {
                     Row(
@@ -138,9 +175,9 @@ fun SettingsScreen(
                             text = "Perfil de Demostración Activo",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
-                            color = DarkText
+                            color = MaterialTheme.colorScheme.onSurface
                         )
-                        Icon(Icons.Default.SwitchAccount, contentDescription = null, tint = ForestGreen)
+                        Icon(Icons.Default.SwitchAccount, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                     }
 
                     Spacer(modifier = Modifier.height(10.dp))
@@ -150,13 +187,13 @@ fun SettingsScreen(
                             modifier = Modifier
                                 .size(44.dp)
                                 .clip(CircleShape)
-                                .background(ForestGreen.copy(alpha = 0.15f)),
+                                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = if (activeUser?.role == "TECHNICIAN") Icons.Default.Engineering else Icons.Default.Grass,
                                 contentDescription = null,
-                                tint = ForestGreen,
+                                tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(24.dp)
                             )
                         }
@@ -168,12 +205,12 @@ fun SettingsScreen(
                                 text = activeUser?.name ?: "Usuario Demo",
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 16.sp,
-                                color = DarkText
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
                                 text = "${if (activeUser?.role == "TECHNICIAN") "Técnico de Asociación (5 parcelas)" else "Productor Agrícola (2 parcelas)"} · ${activeUser?.organization}",
                                 fontSize = 12.sp,
-                                color = MutedText
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
@@ -195,7 +232,7 @@ fun SettingsScreen(
                             Text(
                                 text = if (activeUser?.id == "USR-02") "Cambiar a Productor" else "Cambiar a Técnico",
                                 fontSize = 12.sp,
-                                color = ForestGreen
+                                color = MaterialTheme.colorScheme.primary
                             )
                         }
 
@@ -203,7 +240,7 @@ fun SettingsScreen(
                             onClick = onNavigateToLogin,
                             modifier = Modifier.weight(1f),
                             shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = ForestGreen)
+                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                         ) {
                             Text("Pantalla Inicial", fontSize = 12.sp)
                         }
@@ -213,16 +250,60 @@ fun SettingsScreen(
         }
 
         item {
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.fillMaxWidth().padding(18.dp)) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+            ) {
+                Column(modifier = Modifier.padding(18.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.DarkMode, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Apariencia", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    }
+                    Text("Sigue el sistema o fuerza el tema claro/oscuro. Los colores se adaptan a Material 3.", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ThemeMode.entries.forEach { mode ->
+                            FilterChip(
+                                selected = themeMode == mode,
+                                onClick = { viewModel.setThemeMode(mode) },
+                                label = {
+                                    Text(
+                                        when (mode) {
+                                            ThemeMode.SYSTEM -> "Sistema"
+                                            ThemeMode.LIGHT -> "Claro"
+                                            ThemeMode.DARK -> "Oscuro"
+                                        },
+                                        fontSize = 11.sp
+                                    )
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        item {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+            ) {
+                Column(modifier = Modifier.padding(18.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.Devices, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        Spacer(modifier = Modifier.width(8.dp))
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Wokwi por MQTT", style = MaterialTheme.typography.titleMedium)
-                            Text(wokwiStatus, color = MutedText, fontSize = 12.sp)
+                            Text("Wokwi por MQTT", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            Text(wokwiStatus, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                         }
                         Switch(checked = isWokwiActive, onCheckedChange = viewModel::toggleWokwi)
                     }
-                    Text("Parcela vinculada", color = MutedText)
+                    Text("Parcela vinculada", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Box {
                         OutlinedButton(
                             onClick = { showWokwiPlots = true },
@@ -239,6 +320,86 @@ fun SettingsScreen(
                             }
                         }
                     }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    OutlinedButton(onClick = onNavigateToDevices, modifier = Modifier.fillMaxWidth()) {
+                        Icon(Icons.Default.Devices, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Abrir centro de dispositivos y MQTT", fontSize = 12.sp)
+                    }
+                }
+            }
+        }
+
+        item {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+            ) {
+                Column(modifier = Modifier.padding(18.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.Backup, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Respaldo y mantenimiento", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    }
+                    Text(
+                        "El respaldo es una exportación JSON de sólo lectura de todas las tablas. No se restaura automáticamente para evitar sobrescrituras.",
+                        fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    lastBackupAt?.let {
+                        Text(
+                            "Último respaldo: ${SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault()).format(Date(it))}",
+                            fontSize = 11.sp,
+                            color = MaterialTheme.colorScheme.secondary,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Button(
+                        onClick = {
+                            scope.launch {
+                                val json = runCatching { viewModel.buildBackupJson() }.getOrElse {
+                                    backupFeedback = "No se pudo construir el respaldo: ${it.message ?: "error"}"
+                                    return@launch
+                                }
+                                pendingBackupJson = json
+                                val stamp = SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(Date())
+                                backupLauncher.launch("agrosmart-backup-$stamp.json")
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Default.Backup, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Exportar respaldo JSON")
+                    }
+                    backupFeedback?.let {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(it, fontSize = 11.sp, color = MaterialTheme.colorScheme.secondary, fontWeight = FontWeight.SemiBold)
+                    }
+                    Spacer(modifier = Modifier.height(6.dp))
+                    OutlinedButton(
+                        onClick = {
+                            viewModel.pruneReadings(keepDays = 90) { removed ->
+                                pruneFeedback = if (removed > 0) {
+                                    "Se eliminaron $removed lecturas anteriores a 90 días."
+                                } else {
+                                    "No había lecturas anteriores a 90 días."
+                                }
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Default.DeleteSweep, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Depurar lecturas > 90 días", fontSize = 12.sp)
+                    }
+                    pruneFeedback?.let {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(it, fontSize = 11.sp, color = MaterialTheme.colorScheme.secondary, fontWeight = FontWeight.SemiBold)
+                    }
                 }
             }
         }
@@ -248,8 +409,8 @@ fun SettingsScreen(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = CardWhite),
-                border = BorderStroke(1.dp, BorderSubtle)
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
             ) {
                 Column(modifier = Modifier.padding(18.dp)) {
                     Row(
@@ -262,12 +423,12 @@ fun SettingsScreen(
                                 text = "Simulador de Telemetría IoT",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
-                                color = DarkText
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
                                 text = "Generación de datos locales en StateFlow",
                                 fontSize = 11.sp,
-                                color = MutedText
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
 
@@ -276,7 +437,7 @@ fun SettingsScreen(
                             onCheckedChange = { viewModel.toggleSimulator(it) },
                             colors = SwitchDefaults.colors(
                                 checkedThumbColor = Color.White,
-                                checkedTrackColor = LeafGreen
+                                checkedTrackColor = MaterialTheme.colorScheme.secondary
                             )
                         )
                     }
@@ -287,7 +448,7 @@ fun SettingsScreen(
                         onClick = { showResetConfirmDialog = true },
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = ForestGreen)
+                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                     ) {
                         Icon(Icons.Default.RestartAlt, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
@@ -301,9 +462,9 @@ fun SettingsScreen(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp)
                     ) {
-                        Icon(Icons.Default.Sensors, contentDescription = null, modifier = Modifier.size(18.dp), tint = ForestGreen)
+                        Icon(Icons.Default.Sensors, contentDescription = null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Ver Sensores Demostrativos", color = ForestGreen, fontSize = 13.sp)
+                        Text("Ver Sensores Demostrativos", color = MaterialTheme.colorScheme.primary, fontSize = 13.sp)
                     }
 
                     resetFeedbackMsg?.let { msg ->
@@ -311,7 +472,7 @@ fun SettingsScreen(
                         Text(
                             text = msg,
                             fontSize = 11.sp,
-                            color = LeafGreen,
+                            color = MaterialTheme.colorScheme.secondary,
                             fontWeight = FontWeight.SemiBold
                         )
                     }
@@ -324,8 +485,8 @@ fun SettingsScreen(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = CardWhite),
-                border = BorderStroke(1.dp, BorderSubtle)
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
             ) {
                 Column(modifier = Modifier.padding(18.dp)) {
                     Row(
@@ -337,15 +498,15 @@ fun SettingsScreen(
                             text = "Bandeja SMS Simulada",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
-                            color = DarkText
+                            color = MaterialTheme.colorScheme.onSurface
                         )
-                        Icon(Icons.Default.Message, contentDescription = null, tint = LeafGreen)
+                        Icon(Icons.Default.Message, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
                     }
 
                     Text(
                         text = "SMS es el canal mínimo acordado para productores con telefonía básica. Los mensajes mostrados son una simulación local previa a integración con pasarela.",
                         fontSize = 11.sp,
-                        color = MutedText
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
 
                     Spacer(modifier = Modifier.height(10.dp))
@@ -354,19 +515,19 @@ fun SettingsScreen(
                         Text(
                             text = "No hay mensajes SMS enviados aún. Provoque una alerta para ver la simulación de despacho.",
                             fontSize = 12.sp,
-                            color = MutedText
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     } else {
                         Surface(
                             shape = RoundedCornerShape(12.dp),
-                            color = CreamBackground,
-                            border = BorderStroke(1.dp, BorderSubtle),
+                            color = MaterialTheme.colorScheme.background,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Text(
                                 text = smsLog,
                                 fontSize = 11.sp,
-                                color = DarkText,
+                                color = MaterialTheme.colorScheme.onSurface,
                                 lineHeight = 16.sp,
                                 modifier = Modifier.padding(12.dp)
                             )
@@ -382,7 +543,7 @@ fun SettingsScreen(
                 text = "Bitácora de Auditoría de Umbrales",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
-                color = DarkText
+                color = MaterialTheme.colorScheme.onSurface
             )
         }
 
@@ -391,7 +552,7 @@ fun SettingsScreen(
                 Text(
                     text = "No se registran cambios de umbral aún. Modifique los umbrales de una parcela para ver el registro.",
                     fontSize = 12.sp,
-                    color = MutedText
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         } else {
@@ -405,24 +566,25 @@ fun SettingsScreen(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = CardWhite),
-                border = BorderStroke(1.dp, BorderSubtle)
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
                         text = "Acerca de AgroSmart Field",
                         fontWeight = FontWeight.Bold,
                         fontSize = 14.sp,
-                        color = DarkText
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "Versión: v1.0.2 (Demostración Técnica MVP · Piloto Tambogrande)\n" +
+                        text = "Versión: v1.1.0 (código 8 · Demostración Técnica MVP · Piloto Tambogrande)\n" +
                                 "Ámbito: Tambogrande, Piura · Valle San Lorenzo\n" +
-                                "Datos: Telemetría simulada (sin sensores físicos en esta fase piloto)\n" +
+                                "Datos: Telemetría simulada y prototipo Wokwi (sin sensores físicos en esta fase piloto)\n" +
+                                "Novedades: reportes PDF/XLSX/CSV, centro de dispositivos, calendario, calculadora de agua, descarte, respaldos y alertas con ciclo de vida.\n" +
                                 "Integraciones futuras: Spring Boot, PostgreSQL, Sensores IoT (LoRaWAN/MQTT), Pasarela SMS/WhatsApp.",
                         fontSize = 11.sp,
-                        color = MutedText,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         lineHeight = 16.sp
                     )
                 }
@@ -438,13 +600,13 @@ fun SettingsScreen(
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { showResetConfirmDialog = false },
             title = {
-                Text("¿Restablecer Datos Demo?", fontWeight = FontWeight.Bold, color = DarkText)
+                Text("¿Restablecer Datos Demo?", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
             },
             text = {
                 Text(
                     text = "Esta acción devolverá las 5 parcelas, umbrales y sensores a su estado inicial para comenzar una nueva toma de grabación del video.",
                     fontSize = 13.sp,
-                    color = MutedText
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             },
             confirmButton = {
@@ -454,7 +616,7 @@ fun SettingsScreen(
                         showResetConfirmDialog = false
                         resetFeedbackMsg = "✓ Datos restablecidos correctamente a su estado inicial."
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = ForestGreen)
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                 ) {
                     Text("Restablecer Ahora")
                 }
@@ -475,8 +637,8 @@ private fun AuditLogItemCard(log: ThresholdAuditLogEntity) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = CardWhite),
-        border = BorderStroke(1.dp, BorderSubtle)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
             Row(
@@ -487,12 +649,12 @@ private fun AuditLogItemCard(log: ThresholdAuditLogEntity) {
                     text = "${log.plotId} · ${log.depthCm} cm",
                     fontWeight = FontWeight.Bold,
                     fontSize = 13.sp,
-                    color = ForestGreen
+                    color = MaterialTheme.colorScheme.primary
                 )
                 Text(
                     text = dateStr,
                     fontSize = 11.sp,
-                    color = MutedText
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             Spacer(modifier = Modifier.height(4.dp))
@@ -500,19 +662,18 @@ private fun AuditLogItemCard(log: ThresholdAuditLogEntity) {
                 text = "Umbral mín: ${log.oldMin}% → ${log.newMin}% | Umbral máx: ${log.oldMax}% → ${log.newMax}%",
                 fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = DarkText
+                color = MaterialTheme.colorScheme.onSurface
             )
             Text(
                 text = "Motivo: \"${log.reason}\"",
                 fontSize = 11.sp,
-                color = MutedText
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Text(
                 text = "Modificado por: ${log.changedBy}",
                 fontSize = 10.sp,
-                color = LeafGreen
+                color = MaterialTheme.colorScheme.secondary
             )
         }
     }
 }
-
