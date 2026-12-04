@@ -97,7 +97,7 @@ Los datos sembrados son demostrativos y se identifican con el origen `DEMO_SEED`
 
 ### 8. Interfaz responsiva y accesible
 
-* Diseño probado en anchos de 320, 360, 393, 412 y 600+ dp.
+* Diseño adaptado a anchos de 320, 360, 393, 412 y 600+ dp.
 * Soporte de escala de fuente hasta 200 %, orientación horizontal y modo oscuro.
 * Objetivos táctiles de al menos 48 dp y formularios desplazables con ajuste de teclado.
 * Uso de colores de `MaterialTheme` y respeto de insets del sistema.
